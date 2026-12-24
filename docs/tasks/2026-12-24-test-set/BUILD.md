@@ -11,3 +11,4 @@ summary: "Red and green evidence for each T<n>, written by afk.py."
 | Task | Test commit | Red exit | Feat commit | Green exit |
 |---|---|---|---|---|
 | T1 | f0ba31c | 1 | 7cb191c | 0 |
+| T2 | 6c9cd0c | 1 | be05c9c | 0 |
