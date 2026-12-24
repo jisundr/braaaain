@@ -17,3 +17,5 @@ Stages append here.
 - 2026-12-24 [review] Ban a file that DESIGN.md does not name, with the `design` gate; name `.gitignore` in the design when a command writes in the repo (F8).
 - 2026-12-24 [review] Ban a model-made regex with no time limit, with a test, because one pattern can hang the run (F9).
 - 2026-12-24 [review] Ban retry waits inside a timed search, with a test, because one busy reply changes the time per search (F10).
+- 2026-12-24 [requirements] "Time per search" in the score table leaves out program start and model loading. A speed limit for a command needs its own check.
+- 2026-12-24 [requirements] A method that quietly falls back to another one gives a false score. In the scoring tool, a missing part shows "not run".
