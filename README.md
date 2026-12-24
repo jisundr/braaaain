@@ -2,7 +2,7 @@
 
 Ask your own notes a question and get a cited answer, on your own machine.
 
-> **Status: early.** You can search your notes for the sections that fit a question, by its words and, with a small model on your computer, by its meaning. No model writes an answer yet.
+> **Status: early.** You can search your notes for the sections that fit a question, by its words and, with 2 small models on your computer, by its meaning. No model writes an answer yet.
 
 ## Try it on the samples
 
@@ -24,9 +24,9 @@ python3 -m braaaain search samples/settings.toml "How often should I water the b
 
 It prints up to 5 sections, best first, each with its note, line, title, heading path, date and folder. Add `--json` for JSON. To search your own notes, give it your own settings file (see below). The search only reads your notes. Very common words, such as "what" and "the", do not count, unless your question has no others. Its index has a copy of their text, and is in `.cache/braaaain` in your home folder.
 
-### Search by meaning
+### Search by meaning, and a second look
 
-This also finds sections that share no word with your question. It needs a Mac with Apple silicon and macOS 14 or newer, or Linux, about 160 MB of packages and a 35 MB model. In a clone of this repo:
+Search by meaning also finds sections that share no word with your question. Then the second look reads your question together with each of the best 50 sections, and puts the best ones first. This needs a Mac with Apple silicon and macOS 14 or newer, or Linux, about 160 MB of packages and 2 models of 56 MB together. On Linux, the second look needs an ARM processor. In a clone of this repo:
 
 ```sh
 python3 -m venv ~/.cache/braaaain-env
@@ -35,10 +35,10 @@ python3 -m venv ~/.cache/braaaain-env
 ~/.cache/braaaain-env/bin/python -m braaaain search settings.toml "Which plants are thirsty?"
 ```
 
-- `settings.toml` is your own settings file. In a terminal, the search also asks once if it may download the model.
-- The download is from huggingface.co. A search sends nothing: the model runs on your computer.
+- `settings.toml` is your own settings file. In a terminal, the search also asks once if it may download what is missing. If you already have the first model, only the second one is downloaded (21 MB).
+- The download is from huggingface.co. A search sends nothing: the models run on your computer.
 - The first search makes the data for all notes. That takes minutes for thousands of sections; you can stop it, and the next search goes on from there.
-- Without the packages or the model, you get the search by words and a message.
+- Without the packages or the first model, you get the search by words. Without only the second model, you get the search by words and by meaning. A message says what is off.
 - To remove it, delete `.cache/braaaain-env`, and `models` and `vectors.sqlite` in the index folder.
 
 ## Score your own notes
@@ -49,10 +49,10 @@ Copy `samples/settings.toml` to a folder outside this repo and outside your note
 notes = ["/path/to/your/notes"]      # one or more folders; the tool only reads them
 questions = "questions.jsonl"        # one question per line
 output = "results"                   # the score table and a details file go here
-methods = ["keyword", "search-1", "search-2", "qmd", "agent"]
+methods = ["keyword", "search-1", "search-2", "search-3", "qmd", "agent"]
 
 [search]                             # optional
-# folder = "/path/for/the/index"     # and the model; not in your notes or in a copy of this repo; best 1 per settings file
+# folder = "/path/for/the/index"     # and the models; not in your notes or in a copy of this repo; best 1 per settings file
 # skip = ["/path/to/your/notes/old"] # folders that the search leaves out
 # model = "snowflake-arctic-embed-s" # for search by meaning; the only one for now
 
@@ -65,7 +65,7 @@ cap_usd = 25                         # for this run
 ```
 
 - The questions have the same fields as `samples/questions.jsonl`. The tool refuses a question until `answer_checked` and `approved` are true.
-- **search-1** is the search by words, and **search-2** is that and the search by meaning together: what the `search` command gives. Both use the `[search]` settings. The scoring tool never asks for a download: without the packages or the model, `search-2` shows "not run".
+- **search-1** is the search by words, **search-2** is that and the search by meaning together, and **search-3** is both with the second look: what the `search` command gives. All use the `[search]` settings. The scoring tool never asks for a download: without the packages or a model that it needs, a row shows "not run".
 - **qmd** needs [qmd](https://github.com/tobi/qmd). Its first use downloads about 2 GB of models. The tool keeps its own index, named `braaaain`.
 - **agent** costs money and sends text of your notes to Anthropic. It needs `pip install "anthropic>=2,<3"` and `ANTHROPIC_API_KEY`. It shows a cost estimate and waits for a yes. Another model also needs its prices in `[agent.prices]`: `input`, `cache_write`, `cache_read` and `output`, in dollars per million tokens.
 - A question that expects a title (a level 1 heading, `#`) counts only the text up to the next heading. A lower heading counts with its sub-sections.

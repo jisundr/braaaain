@@ -9,7 +9,7 @@ from pathlib import Path
 from braaaain.search import models
 
 QMD_INDEX = "braaaain"
-METHODS = ("keyword", "search-1", "search-2", "qmd", "agent")
+METHODS = ("keyword", "search-1", "search-2", "search-3", "qmd", "agent")
 
 
 @dataclass

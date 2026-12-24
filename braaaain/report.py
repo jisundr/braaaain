@@ -17,6 +17,7 @@ METHODS = {
     "qmd": "qmd",
     "search-1": "search-1",
     "search-2": "search-2",
+    "search-3": "search-3",
 }
 
 COLUMNS = [

@@ -6,6 +6,7 @@ code for one step, and a question or a download takes any number of models.
 
 import fcntl
 import hashlib
+import itertools
 import os
 import sys
 from dataclasses import dataclass
@@ -34,10 +35,11 @@ class Model:
     tokenizer: File
     before_question: str  # A text that goes before a question, and not before a note.
     tokens: int  # The longest text that it reads.
+    layers: tuple[File, ...] = ()  # The last layers, when they are not in the network.
 
     @property
     def files(self):
-        return self.network, self.tokenizer
+        return self.network, self.tokenizer, *self.layers
 
     @property
     def size(self):
@@ -68,6 +70,42 @@ MEANING = {
         ),
     )
 }
+
+# The model of the second look. Its score is made by the 3 layers from the first token.
+SECOND_LOOK = Model(
+    name="ettin-reranker-17m-v1",
+    source="cross-encoder/ettin-reranker-17m-v1",
+    revision="9e4aa35321a6dd1a43ca313f500c4b4f7cfb5cc6",
+    network=File(
+        "onnx/model_qint8_arm64.onnx",
+        17_127_704,
+        "b485f6bf9da93544a6caee44c3170d12db4d5aa35350ea21d1dfd4a8281ed903",
+    ),
+    tokenizer=File(
+        "tokenizer.json",
+        3_583_327,
+        "28c5e078e4c52aa37cf0e6de1a212878f3dbd58dd1c70466298efe0b6b86db35",
+    ),
+    before_question="",
+    tokens=7999,
+    layers=(
+        File(
+            "2_Dense/model.safetensors",
+            262_232,
+            "85e9596d9250a871deb159fb5db6979e910b4cf181d05c806733c49bc43d47c8",
+        ),
+        File(
+            "3_LayerNorm/model.safetensors",
+            2_200,
+            "de99fa351fb4badb74b56e85fa70b5bbd3fcf4d0e74de79eb749dba1e9e28b4a",
+        ),
+        File(
+            "4_Dense/model.safetensors",
+            1_172,
+            "654827171b89c76d19d663162243f38d63d1ba812ac1ec9c1b36512f1a8e9ce8",
+        ),
+    ),
+)
 
 
 def folder_of(models_folder, model):
@@ -126,6 +164,8 @@ def fetch(url, path, file):
 
 def download(models_folder, models):
     """Download what is missing of the models. Raise Off when that fails."""
+    if not models:
+        return
     import http.client
 
     models_folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -157,13 +197,20 @@ def refusal(models_folder, model):
 
 
 def ask(models_folder, models):
-    """Ask once for all the models. True after a yes; a no is kept."""
+    """Ask once for all the models. Return those to download; a no is kept.
+
+    The models are in the order of their steps, and each step needs the ones before it.
+    So nothing is asked for a model after one that the user said no to.
+    """
     if not (sys.stdin and sys.stdin.isatty() and sys.stderr and sys.stderr.isatty()):
-        return False
-    if any(refusal(models_folder, model).exists() for model in models):
-        return False
+        return []
+    models = list(
+        itertools.takewhile(lambda model: not refusal(models_folder, model).exists(), models)
+    )
+    if not models:
+        return []
     print(
-        f"The full search needs a model: {names(models)}, {megabytes(models)}.\n"
+        f"The full search needs: {names(models)}, {megabytes(models)}.\n"
         f"Your notes and questions stay on this computer. Download it from {HOST}? [y/N] ",
         end="",
         file=sys.stderr,
@@ -171,23 +218,22 @@ def ask(models_folder, models):
     )
     answer = sys.stdin.readline()
     if answer.strip().lower() in ("y", "yes"):
-        return True
+        return models
     if answer:  # Not at the end of the input: that is no answer.
         models_folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         models_folder.mkdir(exist_ok=True)
         for model in models:
             refusal(models_folder, model).touch()
-    return False
+    return []
 
 
 def get(models_folder, models, may_ask):
     """Make sure that the models are here. Raise Off when they are not."""
     needed = missing(models_folder, models)
-    if not needed:
-        return
-    if not (may_ask and ask(models_folder, needed)):
+    chosen = ask(models_folder, needed) if needed and may_ask else []
+    download(models_folder, chosen)
+    if needed := [model for model in needed if model not in chosen]:
         raise Off(
-            f"no model {names(needed)}. To download it ({megabytes(needed)}): "
+            f"no model {names(needed)}. To download ({megabytes(needed)}): "
             "python3 -m braaaain download <settings file>"
         )
-    download(models_folder, needed)

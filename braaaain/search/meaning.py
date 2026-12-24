@@ -1,5 +1,6 @@
 """Step 2: rank sections by how close their meaning is to the question."""
 
+import bisect
 import re
 import sqlite3
 import sys
@@ -49,6 +50,7 @@ class Meaning:
 
     def __init__(self, database, file, engine):
         self.database, self.engine = database, engine
+        self.asked = None, None
         self.made_with = f"{engine.model.name} {engine.model.revision} {CUT}"
         try:
             found = self.current(file)
@@ -104,13 +106,30 @@ class Meaning:
         texts = parts(title, heading_path, text, self.engine.fits)
         return b"".join(map(self.engine.vector, texts))
 
+    def vector_of(self, question):
+        """The vector of the question. The last one is kept: 2 steps can ask for it."""
+        if self.asked[0] != question:
+            # A wrong byte in a command line is no valid text for a model.
+            text = question.encode("utf-8", "replace").decode()
+            self.asked = question, self.engine.question(text)
+        return self.asked[1]
+
+    def best_parts(self, question, rows):
+        """For each section, the text of its part that is closest to the question."""
+        found = []
+        for row in rows:
+            section = row["title"], row["heading_path"], row["text"]
+            number = bisect.bisect_left(self.keys, index.key_of(*section))
+            best = self.engine.best(self.table, number, self.vector_of(question))
+            # Cut again as for the vectors, so the parts have the same numbers.
+            found.append(list(parts(*section, self.engine.fits))[best])
+        return found
+
     def search(self, question, limit=5):
         """The closest sections, best first, each as a dict of its fields."""
         if not re.search(r"\w", question):
             return []
-        # A wrong byte in a command line is no valid text for a model.
-        question = question.encode("utf-8", "replace").decode()
-        scores = self.engine.scores(self.table, self.engine.question(question))
+        scores = self.engine.scores(self.table, self.vector_of(question))
         cursor = self.database.cursor()
         cursor.row_factory = sqlite3.Row
         found, last = [], None

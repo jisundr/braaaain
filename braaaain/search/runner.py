@@ -5,7 +5,10 @@ ONNX Runtime sends usage events from a Mac, so only the checked version is used.
 """
 
 import importlib.metadata
+import json
+import math
 import os
+import platform
 
 from braaaain.search import models
 
@@ -24,8 +27,13 @@ def check_packages():
             raise models.Off(f"{name} is {found}, not {version}. To install: {INSTALL}")
 
 
-class Engine:
-    """Turns texts into vectors, and compares them."""
+def right_processor():
+    """True when the file of the second look is made for this processor."""
+    return platform.machine() in ("arm64", "aarch64")
+
+
+class Network:
+    """A model that is started, and turns texts into numbers."""
 
     def __init__(self, model, folder):
         # Before the import: the package reads it when it starts.
@@ -44,19 +52,12 @@ class Engine:
         )
         self.inputs = {found.name for found in self.session.get_inputs()}
 
-    def fits(self, text):
-        """True when the model reads all of the text."""
-        return len(self.tokenizer.encode(text).ids) <= self.model.tokens
-
-    def vector(self, text):
-        """The vector of a text, with length 1, as bytes.
+    def first_row(self, ids):
+        """What the network makes of the first token: 1 row of numbers.
 
         One text at a time: in a group, the other texts change the numbers a little,
-        and then an updated index is not the same as a new one.
+        and then a result depends on what else is in the group.
         """
-        ids = self.tokenizer.encode(text).ids
-        if len(ids) > self.model.tokens:  # Only a very long question. Keep the end mark.
-            ids = ids[: self.model.tokens - 1] + ids[-1:]
         ids = self.numpy.array([ids], dtype=self.numpy.int64)
         values = {
             "input_ids": ids,
@@ -64,7 +65,22 @@ class Engine:
             "token_type_ids": self.numpy.zeros_like(ids),
         }
         rows = self.session.run(None, {name: values[name] for name in self.inputs})[0]
-        first = rows[0, 0].astype(self.numpy.float32)
+        return rows[0, 0].astype(self.numpy.float32)
+
+
+class Engine(Network):
+    """Turns texts into vectors, and compares them."""
+
+    def fits(self, text):
+        """True when the model reads all of the text."""
+        return len(self.tokenizer.encode(text).ids) <= self.model.tokens
+
+    def vector(self, text):
+        """The vector of a text, with length 1, as bytes."""
+        ids = self.tokenizer.encode(text).ids
+        if len(ids) > self.model.tokens:  # Only a very long question. Keep the end mark.
+            ids = ids[: self.model.tokens - 1] + ids[-1:]
+        first = self.first_row(ids)
         return (first / self.numpy.linalg.norm(first)).tobytes()
 
     def question(self, text):
@@ -88,10 +104,56 @@ class Engine:
         close = numbers @ self.numpy.frombuffer(question, dtype=self.numpy.float32)
         return self.numpy.maximum.reduceat(close, starts).tolist()
 
+    def best(self, table, number, question):
+        """Which part of section `number` is the closest to the question."""
+        numbers, starts = table
+        parts = numbers[slice(*[*starts, len(numbers)][number : number + 2])]
+        return int((parts @ self.numpy.frombuffer(question, dtype=self.numpy.float32)).argmax())
 
-def load(model, models_folder):
-    """Start the model. Raise Off when that is not possible."""
+
+def numbers_in(file, numpy):
+    """The tables of numbers in a `.safetensors` file, by name: a header, then the numbers."""
+    content = file.read_bytes()
+    start = 8 + int.from_bytes(content[:8], "little")
+    found = {}
+    for name, about in json.loads(content[8:start]).items():
+        if name != "__metadata__":
+            first, end = about["data_offsets"]
+            numbers = numpy.frombuffer(content[start + first : start + end], dtype="<f4")
+            found[name] = numbers.reshape(about["shape"])
+    return found
+
+
+class SecondLook(Network):
+    """Reads a question and a text together, and says how well they fit."""
+
+    def __init__(self, model, folder):
+        super().__init__(model, folder)
+        self.dense, self.norm, self.last = (
+            numbers_in(folder / file.path, self.numpy) for file in model.layers
+        )
+
+    def reads(self, question):
+        """True when there is room for a text after the whole question."""
+        # 1 more for the mark at the end of the text.
+        return len(self.tokenizer.encode(question).ids) + 1 < self.model.tokens
+
+    def score(self, question, text):
+        """A higher number is a better fit. Only the text is cut when both are too long."""
+        self.tokenizer.enable_truncation(self.model.tokens, strategy="only_second")
+        ids = self.tokenizer.encode(question, text).ids
+        self.tokenizer.no_truncation()
+        # The last layers of the model: Dense, GELU, LayerNorm, Dense.
+        row = self.dense["linear.weight"] @ self.first_row(ids)
+        row = row * [(1 + math.erf(x / math.sqrt(2))) / 2 for x in row.tolist()]
+        row = (row - row.mean()) / self.numpy.sqrt(row.var() + 1e-5)
+        row = row * self.norm["norm.weight"] + self.norm["norm.bias"]
+        return float((self.last["linear.weight"] @ row + self.last["linear.bias"])[0])
+
+
+def load(kind, model, models_folder):
+    """Start the model as an Engine or a SecondLook. Raise Off when that is not possible."""
     try:
-        return Engine(model, models.folder_of(models_folder, model))
+        return kind(model, models.folder_of(models_folder, model))
     except Exception as error:  # Any fault of a package: keyword search still works.
         raise models.Off(f"the model does not start: {error}") from error
