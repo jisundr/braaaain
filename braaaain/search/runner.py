@@ -13,6 +13,9 @@ import platform
 from braaaain.search import models
 
 PACKAGES = {"onnxruntime": "1.28.0", "tokenizers": "0.23.3"}
+# The tokens of a question for the second look: as many as search by meaning reads. With
+# thousands, 50 texts take minutes and gigabytes of memory.
+QUESTION = 512
 INSTALL = "pip install " + " ".join(f"{name}=={v}" for name, v in PACKAGES.items())
 
 
@@ -134,9 +137,8 @@ class SecondLook(Network):
         )
 
     def reads(self, question):
-        """True when there is room for a text after the whole question."""
-        # 1 more for the mark at the end of the text.
-        return len(self.tokenizer.encode(question).ids) + 1 < self.model.tokens
+        """True when the question is not too long: it is read again with each text."""
+        return len(self.tokenizer.encode(question).ids) <= QUESTION
 
     def score(self, question, text):
         """A higher number is a better fit. Only the text is cut when both are too long."""

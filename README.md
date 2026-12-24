@@ -26,7 +26,7 @@ It prints up to 5 sections, best first, each with its note, line, title, heading
 
 ### Search by meaning, and a second look
 
-Search by meaning also finds sections that share no word with your question. Then the second look reads your question together with each of the best 50 sections, and puts the best ones first. This needs a Mac with Apple silicon and macOS 14 or newer, or Linux, about 160 MB of packages and 2 models of 56 MB together. On Linux, the second look needs an ARM processor. In a clone of this repo:
+Search by meaning also finds sections that share no word with your question. Then the second look reads your question together with the best part of each of the best 50 sections, and puts the best ones first. This needs a Mac with Apple silicon and macOS 14 or newer, or Linux, about 160 MB of packages and 2 models of 56 MB together. On Linux, the second look needs an ARM processor. In a clone of this repo:
 
 ```sh
 python3 -m venv ~/.cache/braaaain-env

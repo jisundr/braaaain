@@ -117,5 +117,9 @@ def opened(chosen, engines):
 
 def search(tools, question):
     """Search with all steps that can run."""
-    names = [name for name in STEPS if can_run(name, tools)]
-    return STEPS[names[-1]](tools, question)
+    *before, last = [name for name in STEPS if can_run(name, tools)]
+    try:
+        return STEPS[last](tools, question)
+    except models.Off as reason:  # Only the second look stops like this.
+        say_off(last, reason, meaning=False)
+        return STEPS[before[-1]](tools, question)

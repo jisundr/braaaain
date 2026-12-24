@@ -73,7 +73,11 @@ def score_search(name, search_settings, notes, scored, test):
             results = steps.STEPS[name](tools, text)
             return [(str(Path(r["folder"], r["path"])), r["line"]) for r in results]
 
-        scores = score(find, notes, scored)
+        try:
+            scores = score(find, notes, scored)
+        except models.Off as reason:  # The second look cannot do one of the questions.
+            steps.say_off(name, reason, meaning=False)
+            return None, None
     name_places(scores, folders)
     passes.record(scores, test)
     return scores, None
