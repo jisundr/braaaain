@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T06:48:58Z
-updated: 2026-12-24T07:56:43Z
+updated: 2026-12-24T08:04:05Z
 ---
 
 # Log
@@ -28,3 +28,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T07:30:53Z [build] Resumed after a block.
 - 2026-12-24T07:31:53Z [build] Build started.
 - 2026-12-24T07:56:43Z [build] Blocked: T6 is marked (approval). Read it in DESIGN.md, then run /kairyn:build 2026-12-24-note-search approve T6 "<words>"
+- 2026-12-24T08:04:05Z [build] Step 1 (T1 to T5) was reviewed by hand in 1 fresh session, because kairyn reviews only after all tasks. 9 findings, all fixed. See STEP-1.md. The pull request for step 1 is made by hand. T6 is not approved. Waits for the private scores of `keyword` and `search-1` and the merge decision of the owner.
