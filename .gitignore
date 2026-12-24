@@ -13,3 +13,5 @@ node_modules/
 .kairyn/backlog.html
 .session/
 .harness/budgets.html
+# Scores of the samples
+/samples/results/

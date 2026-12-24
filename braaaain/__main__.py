@@ -4,9 +4,10 @@ import json
 import sys
 from pathlib import Path
 
-from braaaain import settings
+from braaaain import report, settings
 from braaaain.methods import keyword
 from braaaain.questions import check
+from braaaain.score import score
 
 
 def read_notes(folders):
@@ -22,15 +23,6 @@ def read_notes(folders):
     return notes
 
 
-def found(targets, results):
-    """True when a result in the first 5 is in an expected section."""
-    return any(
-        note == file and start <= line < end
-        for note, line in results[:5]
-        for file, start, end in targets
-    )
-
-
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: python3 -m braaaain <settings file>")
@@ -40,10 +32,11 @@ def main():
     questions = [json.loads(line) for line in text.splitlines() if line.strip()]
 
     lines_of = {note: lines for note, (_, lines) in notes.items()}
-    scored, no_answer = [], 0
+    scored, refused, no_answer = [], 0, 0
     for question in questions:
         reason, targets = check(question, notes)
         if reason:
+            refused += 1
             print(f"refused {question.get('id')}: {reason}", file=sys.stderr)
         elif targets:
             scored.append((question, targets))
@@ -52,14 +45,13 @@ def main():
     if not scored:
         sys.exit("no questions to score")
 
-    count = sum(
-        found(targets, keyword.search(lines_of, question["question"]))
-        for question, targets in scored
-    )
-    print("| Method | As asked |")
-    print("|---|---|")
-    print(f"| Keyword | {count} of {len(scored)} ({count / len(scored):.0%}) |")
-    print(f"\nno-answer questions: {no_answer}")
+    results = {}
+    if "keyword" in chosen.methods:
+        results["keyword"] = score(keyword.search, lines_of, scored)
+    counts = (len(scored), refused, no_answer)
+    text = report.table(results, counts, questions, notes)
+    report.save(chosen.output, text, results)
+    print(text, end="")
 
 
 if __name__ == "__main__":
