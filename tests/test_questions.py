@@ -269,6 +269,26 @@ class SectionRulesTest(ToolTest):
         before = ("code.md", line_of("code.md", "Text before the first heading."))
         self.assert_found(True, section("code", ""), before)
 
+    def test_only_a_line_break_starts_a_new_line(self):
+        # Other tools, qmd too, count lines by the line break only.
+        note = "One\u2028line\x0cwith\x85odd marks.\n\n# First\n\nText.\n\n# Second\n\nText.\n"
+        (self.notes / "odd.md").write_text(note, encoding="utf-8")
+        answer = section("odd", "Second")
+        self.assert_found(True, answer, ("odd.md", 7))
+        self.assert_found(False, answer, ("odd.md", 6))
+
+    def test_a_question_can_hold_an_odd_line_mark(self):
+        item = question(question="Where\u2028is it?", expected=[section("herbs", "Soil")])
+        file = self.base / "questions.jsonl"
+        file.write_text(json.dumps(item, ensure_ascii=False) + "\n", encoding="utf-8")
+        run = self.run_command("-m", "braaaain", str(self.settings))
+        self.assertEqual(run.returncode, 0, run.stderr)
+
+    def test_a_note_that_is_not_utf_8_does_not_stop_the_run(self):
+        (self.notes / "old.md").write_bytes(b"# Caf\xe9\n\nText.\n")
+        place = ("herbs.md", line_of("herbs.md", "Text under Soil."))
+        self.assert_found(True, section("herbs", "Soil"), place)
+
     def test_rule_2_a_line_of_dashes_later_in_a_note_is_not_front_matter(self):
         restore = ("code.md", line_of("code.md", "Text under Restore."))
         self.assert_found(True, section("code", "Restore"), restore)

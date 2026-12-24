@@ -23,11 +23,21 @@ search for the line with that text. With `"swap"`, the file name in it is replac
 import json
 import os
 import re
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 FOLDER = Path(os.environ["STAND_IN_MODEL"])
 DEFAULT_MAX_RETRIES = 2
+
+
+def sleep(seconds):
+    """Log a wait of the tool, and do not wait."""
+    with open(FOLDER / "waits.jsonl", "a", encoding="utf-8") as log:
+        log.write(json.dumps(seconds) + "\n")
+
+
+time.sleep = sleep
 
 
 class AnthropicError(Exception):

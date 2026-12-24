@@ -561,6 +561,26 @@ class CapTest(AgentTest):
             with self.subTest(name):
                 self.assert_score(FOUND, (failed, finds(HERBS)))
 
+    def test_the_retry_waits_when_the_api_is_busy(self):
+        waits = self.model / "waits.jsonl"
+        for name, failed, busy in (
+            ("rate limit", [{"raise": "RateLimitError"}], True),
+            ("overload", [{"raise": "InternalServerError"}], True),
+            ("connection", [{"raise": "APIConnectionError"}], True),
+            ("refusal", answers(stop_reason="refusal"), False),
+        ):
+            with self.subTest(name):
+                waits.write_text("", encoding="utf-8")
+                self.assert_score(FOUND, (failed, finds(HERBS)))
+                waited = [json.loads(line) for line in waits.read_text().splitlines()]
+                self.assertEqual(len(waited), 1 if busy else 0)
+                self.assertTrue(all(seconds >= 30 for seconds in waited))
+
+    def test_a_call_has_room_for_thinking_and_the_answer(self):
+        # The model's thinking counts too, and a cut-off answer is a failed search.
+        for call in self.assert_score(FOUND, finds(HERBS)):
+            self.assertGreaterEqual(call["request"]["max_tokens"], 16_000)
+
     def test_a_retry_counts_toward_the_cap(self):
         failed = answers(stop_reason="refusal", usage=ONE_DOLLAR)
         calls = self.ask(2, (failed, answers(usage=ONE_DOLLAR)), agent={"cap_usd": 2})
