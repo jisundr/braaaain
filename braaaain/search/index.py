@@ -14,7 +14,7 @@ from pathlib import Path
 from braaaain.sections import front_matter_end, headings, split
 
 # Change it when the tables, or what goes in them, change: the index is made again.
-VERSION = 3
+VERSION = 4
 # The rows of note number N in `sections` are from N << SHIFT on.
 SHIFT = 20
 # The fields of a result, from `sections`.
@@ -22,6 +22,27 @@ RESULT = (
     "title, heading_path, text, date_from, folder, path, line,"
     " coalesce(date, date(changed, 'unixepoch', 'localtime')) AS date"
 )
+
+# The data of an image in a note: it is no text, and can be thousands of parts.
+# It can go on over lines: no word has 60 of these characters.
+IMAGE = re.compile(
+    r"data:[\w.+/-]+(?:;[\w.+=-]+)*;base64,[A-Za-z0-9+/=]+(?:\s+[A-Za-z0-9+/=]{60,})*"
+)
+# A link, with all that is in it: [[...]], [...](...) or a bare address. The text can
+# have an image in it, and the address can have a pair of brackets.
+LINK = re.compile(
+    r"\[\[[^\[\]\n]*\]\]"
+    r"|\[(?:[^\[\]]|\[[^\[\]]*\])*\]\((?:[^()\n]|\([^()\n]*\))*\)"
+    r"|https?://[^\s<>]+"
+)
+
+
+def mostly_links(text):
+    """True when over half of the words of the text are in links."""
+    text = IMAGE.sub("", text)
+    words = len(re.findall(r"\w+", text))
+    # A space for each link, so the words around it do not become 1 word.
+    return 2 * len(re.findall(r"\w+", LINK.sub(" ", text))) < words
 
 
 def property_of(lines, name):
@@ -125,15 +146,21 @@ def note_files(folder, skip=()):
 
 
 def rows_of(folder, path, found):
-    """The rows of one note in `sections`, with no row number."""
+    """The rows of one note in `sections`, with no row number.
+
+    A section that is mostly links has no row, so no step of the search finds it.
+    """
     file = Path(folder, path)
     lines = split(file.read_text(encoding="utf-8-sig", errors="replace"))
     marks = headings(lines)
     title = title_of(Path(path).with_suffix("").as_posix(), lines, marks)
     note = (*date_of(file, lines), found.st_mtime_ns // 10**9, folder, path)
+    starts = {start for start, _, _ in marks}
     return [
         (title, heading_path, text, *note, line)
         for line, heading_path, text in sections(lines, marks)
+        # The heading is no part of what is counted.
+        if not mostly_links(text.partition("\n")[2] if line in starts else text)
     ]
 
 
