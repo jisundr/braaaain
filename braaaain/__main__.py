@@ -1,6 +1,7 @@
 """`python3 -m braaaain <settings file>`: score the questions and print a table.
 
-`python3 -m braaaain search <settings file> "<question>"`: print the best sections.
+`python3 -m braaaain search <settings file> "<question>" [--json]`: print the best
+sections.
 """
 
 import json
@@ -14,7 +15,7 @@ from braaaain import passes, report, sections, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import name_places, score
-from braaaain.search import index, keywords
+from braaaain.search import index, keywords, output
 from braaaain.sections import split
 
 
@@ -114,17 +115,19 @@ def score_agent(config, folders, notes, scored, test, saved):
     return scores, config.model
 
 
-def search(settings_file, question):
+def search(settings_file, question, as_json):
     folders, index_folder = settings.load_search(settings_file)
-    database = index.build(index_folder, read_notes(folders))
-    for text in keywords.search(database, question):
-        print(text.strip(), end="\n\n")
+    database = index.build(index_folder, folders, read_notes(folders))
+    results = keywords.search(database, question)
     database.close()
+    show = output.as_json if as_json else output.as_text
+    print(show(results), end="")
 
 
 def main():
-    if len(sys.argv) == 4 and sys.argv[1] == "search":
-        return search(Path(sys.argv[2]), sys.argv[3])
+    if sys.argv[1:2] == ["search"] and len(sys.argv) >= 4:
+        if sys.argv[4:] in ([], ["--json"]):
+            return search(Path(sys.argv[2]), sys.argv[3], bool(sys.argv[4:]))
     if len(sys.argv) != 2:
         sys.exit("usage: python3 -m braaaain <settings file>")
     chosen = settings.load(Path(sys.argv[1]))
