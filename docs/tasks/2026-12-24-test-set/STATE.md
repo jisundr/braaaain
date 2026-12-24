@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T02:16:38Z
-updated: 2026-12-24T03:26:20Z
+updated: 2026-12-24T04:33:47Z
 ---
 
 # Log
@@ -31,3 +31,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T03:26:20Z [build] Blocked: the reviewer still objects after the fix round: AC5 is still only partly tested. It asks for recorded output of the 3 methods. Only keyword search runs for real; the qmd and grep agent results come from hand-written stand-ins, and `tests/fixtures/qmd.py:3-4` still says "nobody recorded a real run". No test checks the real qmd JSON or a real model answer.; AC9 is still not shown with a real qmd. `IndexTest` in `tests/test_qmd.py` uses the stand-in, and its own docstring says "as far as a stand-in can show it". DESIGN.md plans a manual run (add a note, score again, compare checksums of the user's own index), but BUILD.md and STATE.md record no such run. DESIGN-CHOICES.md says AC9 needs qmd installed before the build's pull request merges.; AC17 is still only partly covered. `SampleCasesTest` in `tests/test_questions.py` checks that each sample case is there, but BUILD.md and STATE.md do not record a person confirming that the samples are made up.; `.gitignore` is still changed (it adds `/samples/results/`), and no task in DESIGN.md names this file. The reason is sound: the README command writes its scores there, and they should not be committed.
 - 2026-12-24T03:28:03Z [build] The reviewer's open findings need a person, qmd or a paid call: AC5 with real output, AC9 and AC17. By agreement through the coordinator, the gate commands and one review run by hand, outside the kairyn stages. See GATES.md.
 - 2026-12-24T03:35:13Z [review] One review ran by hand: 10 findings. Fixed in 17198e5: F1 to F5, F9 and F10. Open for a person: AC5 with real output, AC9 and AC17. Cost of all sessions: $15.06 of the $20 that the owner approved. Waits for the owner's merge decision.
+- 2026-12-24T04:33:47Z [review] A second review found 7 points; the 3 that the owner chose are fixed in 7a9e601. A worker ran AC9 with qmd 2.9.0. The owner confirmed AC17: "Yes, they are made up". Open: AC5 with real model output, until the first paid run. Waits for the owner's merge decision.

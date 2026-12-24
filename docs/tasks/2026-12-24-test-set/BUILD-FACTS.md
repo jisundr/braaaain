@@ -6,7 +6,7 @@ summary: "Checked facts about the Claude API and qmd, and rules for the build se
 
 # Build facts: Test set
 
-Read on 2026-12-24 in the Claude docs, the SDK source and the qmd v2.9.0 source. No paid call ran and nobody ran qmd.
+Read on 2026-12-24 in the Claude docs, the SDK source and the qmd v2.9.0 source. No paid call ran. A worker ran qmd 2.9.0 on the samples later that day; see "Seen in a real run".
 
 ## Rules for each build session
 - A `test(T<n>)` commit changes only `tests/`, fixtures included. A `feat(T<n>)` commit changes nothing in `tests/`. Sample notes and questions in `samples/` belong to the `feat` commit.
@@ -38,3 +38,12 @@ Read on 2026-12-24 in the Claude docs, the SDK source and the qmd v2.9.0 source.
 - `--full-path` gives an absolute real path, but a path that starts with `./` when the note is under the current folder. A file that is gone keeps a `qmd://` address. Run qmd from a folder that is not in or above the notes, and handle both forms.
 - Put `--` before the text, or a question that starts with `-` is read as an option. A question that starts with `lex:`, `vec:`, `hyde:`, `intent:` or `expand:` is read as query syntax, and one with line breaks fails.
 - It indexes `**/*.md`, follows no links and skips hidden files.
+
+## Seen in a real run
+qmd 2.9.0 (aa247d0) on the samples, 2026-12-24. The output fits the facts above, and the tool needed no change. More than the source reading said:
+- `query` gives one result per note, with one line. A right note with a line in another section is a miss: in the samples, "How do I get a brown crust?" gives `## Starter`, not `## Oven`.
+- `collection list` prints more lines under each name (pattern, files, updated).
+- `collection add` already indexes the folder. `update` is still needed for later changes.
+- A note that is gone shows as `qmd://<collection>/<path>?index=<name>`, with its real path.
+- `qmd pull` makes a default config file, `index.yml`, with no collections.
+- `tests/fixtures/qmd-recorded.json` holds the recorded results.

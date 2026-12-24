@@ -68,11 +68,21 @@ Fix F1-F3 before the first paid run.
 - Saved table: no question text, note name, heading or `id` was found. The qmd version is copied from qmd's output with no format check, and the model name from the settings. Read both before you publish a table. The details file holds each `id`: keep it private.
 
 ## After the review
-This review ran outside the kairyn stage. The findings above describe the code before `17198e5`. No second review ran on the fixes.
+This review ran outside the kairyn stage. The findings above describe the code before `17198e5`. A second review ran on them later; see below.
 
 - Fixed in `17198e5`, each with a test that failed first: F1, F2, F3, F4, the `nan` cap, F5, F9 and F10.
 - F3: the tool finds another copy of this repo by the file `braaaain/settings.py` in it. An old checkout without that file is not found.
 - F9: the 5 second limit does not work on Windows.
 - Open: F6 and F7. Accepted for the owner to confirm: F8.
+
+## Second review
+It read `0f7f19f` and found 7 points. The owner chose which to fix.
+
+- Fixed in `7a9e601`, each with a test that failed first: Ctrl-C keeps the finished passes and the scores of the other methods, shows "incomplete" and ends with exit code 130; repeats are dropped before the cut to 5 places; notes folders are compared by their real paths.
+- Tests added for behaviour that no test guarded: the cost of a timed-out call, the highest input price in the cap, an added run that failed, and a notes folder behind a link or in another letter case.
+- Known limits, left as they are: the cap can be passed with a model whose price rises for long requests, such as Haiku 5.5; qmd never indexes folders named `node_modules`, `vendor`, `dist` or `build`; an old checkout without `braaaain/settings.py` is not recognised as this repo; a code block on a list line that is never closed hides later headings.
+- F6: AC9 ran with the real qmd, by a worker, and its output is a test fixture. The model half of AC5 stays open until the first paid run.
+- F7: the owner confirmed on 2026-12-24: "Yes, they are made up".
+- No review ran on these last fixes.
 
 Decision: pending

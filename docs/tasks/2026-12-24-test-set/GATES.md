@@ -12,13 +12,13 @@ summary: "One row per gate, run by hand after the review fixes; the kairyn gates
 |---|---|---|---|
 | design | fail | 1 | by hand: `.gitignore` changed, but DESIGN.md does not name it |
 | commits | pass | 0 | by hand |
-| sessions | fail | 1 | by hand: AC9 and AC17 wait for a person |
+| sessions | pass | 0 | by hand: a worker ran AC9, not a person; the owner confirmed AC17 |
 | evals | not set | - | - |
-| testing | pass | 0 | by hand: 143 tests |
+| testing | pass | 0 | by hand: 156 tests |
 | contract | not set | - | - |
 | accessibility | not set | - | - |
 | performance | not set | - | - |
 | observability | not set | - | - |
-| security | pass | 0 | by hand: the search, then 71 tests |
+| security | pass | 0 | by hand: the search, then 77 tests |
 
 The kairyn gates stage did not run. The build stopped at its reviewer, on open checks that need a person, qmd or a paid call. These results come from the same commands and checks, run by hand.
