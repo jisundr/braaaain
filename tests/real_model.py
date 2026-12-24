@@ -125,6 +125,17 @@ def check_engine():
     show("the engine knows the real length of a text", fits == [True, False, False])
 
 
+def check_best_part():
+    """`best` names the part with the closest vector, in each section of a table."""
+    engine = runner.load(runner.Engine, models.MEANING["snowflake-arctic-embed-s"], MODELS)
+    dough, wall, end = "Feed the sourdough.", "Paint the wall.", "My passport was stolen."
+    sections = [[dough, end, wall], [end], [wall, dough, dough, end], [end, wall]]
+    table = engine.table([b"".join(map(engine.vector, parts)) for parts in sections])
+    asked = engine.question("Did a thief take my travel documents?")
+    best = [engine.best(table, number, asked) for number in range(len(sections))]
+    show("the best part of each section", best == [1, 0, 3, 0], f": {best}")
+
+
 def check_second_look():
     second = runner.load(runner.SecondLook, models.SECOND_LOOK, MODELS)
     scores = [second.score(PLANET, passage) for passage in PASSAGES]
@@ -137,9 +148,9 @@ def check_second_look():
     second.model = dataclasses.replace(second.model, tokens=40)
     long = [f"{next(iter(PASSAGES))} {'stone ' * 60}{end}" for end in ("", "Mars " * 20)]
     show("a long text is cut", second.score(PLANET, long[0]) == second.score(PLANET, long[1]))
-    # "[CLS] ... [SEP]" and one more mark: with 38 words there is no room for a text.
-    room = [second.reads(" stone" * count) for count in (36, 37, 500)]
-    show("a question with no room for a text is not cut", room == [True, False, False])
+    # Each " stone" is 1 token, and 2 marks are added.
+    reads = [second.reads(" stone" * count) for count in (510, 511, 5000)]
+    show("a question of over 512 tokens is not read", reads == [True, False, False])
     whole = " stone" * 30
     different = second.score(whole + " Mars", long[0]) != second.score(whole + " Venus", long[0])
     show("the end of a long question counts", different)
@@ -149,6 +160,7 @@ def main():
     if not MODELS.is_dir():
         sys.exit("no model: python3 -m braaaain download <settings file>")
     check_engine()
+    check_best_part()
     check_second_look()
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder).resolve()

@@ -10,7 +10,8 @@ of its words are in the question. The stand-in serves the model files itself. En
     STAND_IN_NET    "off", "short", "wrong" or "long": how a download goes wrong;
                     "judge": there is no internet for that model only
     STAND_IN_STOP   kill the tool after so many vectors
-    STAND_IN_FAULT  the models do not start; "judge": only that one
+    STAND_IN_FAULT  the models do not start; "judge": only that one;
+                    "score": that one starts, and stops at its second text
     STAND_IN_MACHINE  the kind of processor
 """
 
@@ -72,7 +73,7 @@ class Engine:
     made = 0
 
     def __init__(self, chosen, folder):
-        if os.environ.get("STAND_IN_FAULT", "judge") != "judge":
+        if os.environ.get("STAND_IN_FAULT", "judge") not in ("judge", "score"):
             raise RuntimeError("made-up fault")
         self.model = chosen
         self.salt = (folder / chosen.network.path).read_bytes()[:20]
@@ -96,7 +97,9 @@ class Engine:
         return array.array("f", [number / length for number in numbers]).tobytes()
 
     def question(self, text):
-        return self.vector(self.model.before_question + text)
+        # As the real one: only the start of a very long question.
+        words = (self.model.before_question + text).split(" ")
+        return self.vector(" ".join(words[: self.model.tokens]))
 
     def best(self, table, number, question):
         scores = self.scores([[part] for part in table[number]], question)
@@ -120,8 +123,10 @@ def meanings(text):
 
 
 class SecondLook:
+    read = 0
+
     def __init__(self, chosen, folder):
-        if os.environ.get("STAND_IN_FAULT"):
+        if os.environ.get("STAND_IN_FAULT", "score") != "score":
             raise RuntimeError("made-up fault")
         self.model = chosen
 
@@ -131,6 +136,9 @@ class SecondLook:
     def score(self, question, text):
         (question + text).encode()  # As a real model: only valid text.
         log(pair=[question, text])
+        SecondLook.read += 1
+        if SecondLook.read == 2 and os.environ.get("STAND_IN_FAULT") == "score":
+            raise MemoryError("made-up fault")
         asked, words = set(meanings(question)), meanings(text)
         return sum(word in asked for word in words) / max(len(words), 1)
 

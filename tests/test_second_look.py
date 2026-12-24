@@ -4,8 +4,6 @@ It only changes the order of the best 50 of steps 1 and 2 joined. The checks wit
 real model are in `real_model.py`.
 """
 
-import contextlib
-import io
 import json
 import random
 import unittest
@@ -50,12 +48,10 @@ class OrderTest(unittest.TestCase):
         found = second_look.order(engine, "q", rows_of("x", "y", "z"), ["a", "b", "c"])
         self.assertEqual(names_of(found), ["y", "x", "z"])
 
-    def test_a_question_that_the_model_cannot_read_keeps_the_order_and_says_so(self):
-        engine, messages = mock.Mock(**{"reads.return_value": False}), io.StringIO()
-        with contextlib.redirect_stderr(messages):
-            found = second_look.order(engine, "long", rows_of("x", "y"), ["a", "b"])
-        self.assertEqual(names_of(found), ["x", "y"])
-        self.assertEqual(messages.getvalue().count(SECOND_OFF), 1)
+    def test_a_question_that_is_too_long_is_not_read(self):
+        engine = mock.Mock(**{"reads.return_value": False})
+        with self.assertRaisesRegex(models.Off, "too long"):
+            second_look.order(engine, "long", rows_of("x", "y"), ["a", "b"])
         engine.score.assert_not_called()
 
     def test_no_sections_need_no_model(self):
@@ -123,6 +119,33 @@ class SearchTest(MeaningTest):
         self.assertEqual(checksums(self.samples), before)
         self.add_note("fruit.md", "A damson and a door.\n")
         self.assert_as_new(THIRSTY, "plum doorway")
+
+
+class FaultTest(MeaningTest):
+    """When it cannot finish, the results of the steps before it are not lost."""
+
+    CASES = (("jar", {"STAND_IN_FAULT": "score"}, "made-up"), ("jar " * 400, {}, "too long"))
+
+    def test_the_command_gives_the_results_of_steps_1_and_2_and_says_so(self):
+        for asked, variables, reason in self.CASES:
+            with self.subTest(reason):
+                expected, _ = self.search(asked, STAND_IN_FAULT="judge")
+                self.assertTrue(expected)
+                results, messages = self.search(asked, **variables)
+                self.assertEqual(results, expected)
+                self.assertEqual(messages.count(" off"), 1)
+                self.assertRegex(messages, rf"{SECOND_OFF}: .*{reason}")
+
+    def test_the_data_that_cannot_be_written_turns_off_what_was_on(self):
+        for variables, both in (({}, True), ({"STAND_IN_FAULT": "judge"}, False)):
+            self.search("jar")
+            self.add_note(f"fruit{both}.md", "A kumquat.\n")
+            self.vectors_file().chmod(0o444)
+            _, messages = self.search("kumquat", **variables)
+            self.vectors_file().chmod(0o644)
+            with self.subTest(both=both):
+                self.assertRegex(messages, OFF + ".*: its data: ")
+                self.assertEqual(f"{OFF}, and the second look too: its data" in messages, both)
 
 
 class MissingTest(StandInTest):
@@ -290,6 +313,18 @@ class SecondRowTest(RowTest):
         rows, _, _ = self.score()
         self.assertEqual(list(rows["search-3"].values())[1:], NOT_RUN)
         self.assertRegex(rows["search-1"]["As asked"], r"^[1-5] of 5 ")
+
+    def test_a_question_that_it_cannot_score_shows_not_run(self):
+        """R13: never the score of step 2 in its row."""
+        long = question("long", "jar " * 400, "spare-key", "")
+        for variables, asked in (({"STAND_IN_FAULT": "score"}, []), ({}, [long])):
+            with self.subTest(variables):
+                self.write_questions(question("words", "jar", "spare-key", ""), *asked)
+                rows, lines, messages = self.score(**variables)
+                self.assertEqual(list(rows["search-3"].values())[1:], NOT_RUN)
+                self.assertNotIn("not run", rows["search-2"].values())
+                self.assertNotIn("search-3", {line["method"] for line in lines})
+                self.assertEqual(messages.count(SECOND_OFF), 1)
 
     def test_with_nothing_installed_it_never_asks_in_a_terminal(self):
         shown = self.in_terminal(self.settings, code=("-S", "-c", OFFLINE))
