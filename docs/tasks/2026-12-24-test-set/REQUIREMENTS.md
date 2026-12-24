@@ -50,7 +50,7 @@ Out: a new search method, written answers, the real questions and scores, notes 
 | A5 | assumption | Claude Sonnet 5.6, $25 cap, 1 pass first; all are settings. 2 more need a new yes. | owner |
 | A6 | assumption | A tool failure is not a miss. | design |
 | K1 | risk | qmd returns at most 1 result per note. | design |
-| K2 | risk | Only 21 of 30 questions are scored: 1 is about 5 points. A small lead proves nothing. | owner |
+| K2 | risk | Only 21 of 30 questions are scored: 1 is about 5 points. A small lead is no proof. | owner |
 | P1 | dependency | The owner approves each real question. Done for all. | owner |
 
 ## Acceptance criteria
@@ -76,7 +76,7 @@ Out: a new search method, written answers, the real questions and scores, notes 
 ## Open questions and answers
 - Q1: Are D4 and D7 right? A: yes. (owner)
 - Q2: A5, and note text to Anthropic? A: "Yes, one pass first". (owner)
-- Q3: Publish real scores? A: "Only the totals table, when I say so each time". (owner)
+- Q3: Publish scores? A: "Only the totals table, when I say so each time". (owner)
 
 Approval: Jayson De los Reyes, 2026-12-24T02:25:13Z, "Approve with the fixes"
 C1 and C2 (Details): owner, 2026-12-24T05:57:42Z, "Yes, make the change"
