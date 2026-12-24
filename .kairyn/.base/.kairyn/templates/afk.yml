@@ -1,0 +1,56 @@
+# AFK run settings for /kairyn:build (afk.py). Init writes this file once and never overwrites it.
+
+# Cost caps in USD (from each session's total_cost_usd) and minutes per stage. A limit blocks the run.
+limits:
+  build_usd: 10
+  gates_usd: 5
+  review_usd: 3
+  run_usd: 20
+  stage_minutes: 60
+
+# Gates run in this order; security stays last. The exit code decides. An empty command is
+# "not set": never a pass. The testing gate needs a command before an AFK run can start; so does
+# security when REQUIREMENTS.md names a security need.
+gates:
+  testing:
+  contract:
+  accessibility:
+  performance:
+  observability:
+  security:
+
+# The evals review gate, built in, after design, commits and sessions. `command` runs when a changed
+# file matches a glob in `paths` (no paths: any change), with KAIRYN_BASE set to the base commit.
+# Exit 0 passes. With no command the gate is "not set": the run prints a note and goes on.
+# Example: command: npm run evals:check   paths: - 'prompts/**'
+evals:
+  command:
+  paths:
+
+# Optional AI checks, one per gate, for what no command can judge. One runs only after its gate command passes.
+# Example: observability: Each new code path writes a log line with the request id.
+checks:
+
+# Glob patterns for high-risk paths. Design marks a slice that touches one with (approval); build
+# stops before it until you run /kairyn:build <task> approve T<n> "<words>". Examples: '**/migrations/**'.
+approval:
+
+# Regex patterns for added lines that turn off a check. afk.py lists each hit for the reviewer.
+escape_hatches:
+  - "# noqa"
+  - "# type: ignore"
+  - "eslint-disable"
+  - "@ts-ignore"
+  - "@ts-expect-error"
+  - 'pytest\.mark\.skip'
+  - '\.skip\('
+  - '\bxit\('
+
+# Home repo only: child repos that hold the code of a task. Design writes `repo: <name>` in STATE.md;
+# the run then builds in a kairyn/<task> worktree of that repo, with its own gates. A relative path starts at this repo.
+# Example:
+#   web-ui:
+#     path: ../web-ui
+#     gates:
+#       testing: pnpm test
+repos:
