@@ -15,7 +15,7 @@ from braaaain import passes, report, sections, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import name_places, score
-from braaaain.search import index, keywords, output
+from braaaain.search import index, output, steps
 from braaaain.sections import split
 
 
@@ -60,7 +60,7 @@ def score_search(search_settings, notes, scored, test):
     with index.current(index_folder, folders, skip) as database:
 
         def find(_, text):
-            results = keywords.search(database, text)
+            results = steps.STEPS["search-1"](database, text)
             return [(str(Path(r["folder"], r["path"])), r["line"]) for r in results]
 
         scores = score(find, notes, scored)
@@ -131,7 +131,7 @@ def score_agent(config, folders, notes, scored, test, saved):
 def search(settings_file, question, as_json):
     folders, index_folder, skip = settings.load_search(settings_file)
     with index.current(index_folder, folders, skip) as database:
-        results = keywords.search(database, question)
+        results = steps.search(database, question)
     show = output.as_json if as_json else output.as_text
     print(show(results), end="")
 
@@ -140,8 +140,11 @@ def main():
     if sys.argv[1:2] == ["search"] and len(sys.argv) >= 4:
         if sys.argv[4:] in ([], ["--json"]):
             return search(Path(sys.argv[2]), sys.argv[3], bool(sys.argv[4:]))
-    if len(sys.argv) != 2:
-        sys.exit("usage: python3 -m braaaain <settings file>")
+    if len(sys.argv) != 2 or sys.argv[1] == "search":
+        sys.exit(
+            "usage: python3 -m braaaain <settings file>\n"
+            '       python3 -m braaaain search <settings file> "<question>" [--json]'
+        )
     chosen = settings.load(Path(sys.argv[1]))
     # A model without prices stops the run before any search.
     config = agent.config(chosen.agent) if "agent" in chosen.methods else None

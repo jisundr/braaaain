@@ -95,7 +95,12 @@ def note_files(folder, skip=()):
     if skipped and any(map(is_skipped, folder.parents)):
         return
     for above, folders, names in os.walk(folder, onerror=say):
-        if skipped and is_skipped(above):
+        try:
+            leave_out = bool(skipped) and is_skipped(above)
+        except OSError as error:  # It could be a skipped folder, so do not read it.
+            say(error)
+            leave_out = True
+        if leave_out:
             folders.clear()
             continue
         folders[:] = [name for name in folders if not name.startswith(".")]
@@ -106,6 +111,9 @@ def note_files(folder, skip=()):
             try:
                 found = path.lstat()
             except FileNotFoundError:  # Deleted after it was listed.
+                continue
+            except OSError as error:
+                say(error)
                 continue
             if stat.S_ISREG(found.st_mode):
                 yield path, found
@@ -124,13 +132,16 @@ def rows_of(folder, path, found):
     ]
 
 
-def update(database, note_folders, skip):
-    """Read the new and changed notes, and return True when the index changed."""
+def update(database, note_folders, skip, reason=""):
+    """Read the new and changed notes, and return True when the index changed.
+
+    `reason` is why the index is made again, for the message.
+    """
     known = {
         (folder, path): (number, state)
         for number, folder, path, state in database.execute("SELECT * FROM notes")
     }
-    changed = []  # The (folder, path, state, rows) of each note that was read.
+    to_read = []
     for home in note_folders:
         for file, found in note_files(home, skip):
             key = str(home), file.relative_to(home).as_posix()
@@ -138,11 +149,17 @@ def update(database, note_folders, skip):
             state = f"{found.st_size} {found.st_mtime_ns} {found.st_ctime_ns} {found.st_ino}"
             if key in known and known[key][1] == state:
                 del known[key]
-                continue
-            try:
-                changed.append((*key, state, rows_of(*key, found)))
-            except OSError as error:  # Not in the index, so the next search tries too.
-                print(f"cannot read the note: {file}: {error.strerror}", file=sys.stderr)
+            else:
+                to_read.append((file, found, key, state))
+    if to_read:
+        count = f"{len(to_read)} note{'s' if len(to_read) > 1 else ''}"
+        print(f"{reason}indexing {count}", file=sys.stderr, flush=True)
+    changed = []  # The (folder, path, state, rows) of each note that was read.
+    for file, found, key, state in to_read:
+        try:
+            changed.append((*key, state, rows_of(*key, found)))
+        except OSError as error:  # Not in the index, so the next search tries too.
+            print(f"cannot read the note: {file}: {error.strerror}", file=sys.stderr)
     # What is left in `known` is gone, or has an old text.
     if not known and not changed:
         return False
@@ -210,13 +227,16 @@ def refresh(folder, note_folders, skip):
     file, stamp = folder / "index.sqlite", folder / "index.sha256"
     sound = is_sound(file, stamp)
     target = file if sound else folder / "index.new"
+    reason = ""
+    if not sound and file.exists():
+        reason = "the index was damaged, not complete or of another version, made again: "
     if not sound:
         target.unlink(missing_ok=True)
         journal(target).unlink(missing_ok=True)
     with contextlib.closing(sqlite3.connect(target, isolation_level=None)) as database:
         if not sound:
             create(database)
-        changed = update(database, note_folders, skip)
+        changed = update(database, note_folders, skip, reason)
     if not sound:
         # A journal of the old file must not be played into the new one.
         journal(file).unlink(missing_ok=True)
@@ -232,7 +252,8 @@ def refresh(folder, note_folders, skip):
 @contextlib.contextmanager
 def current(folder, note_folders, skip=()):
     """The index of the notes as they are now, open for one search."""
-    folder.mkdir(parents=True, exist_ok=True)
+    # Only for the user: the index has the whole text of the notes.
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     # One search at a time. The system frees the lock when a process dies.
     with (folder / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

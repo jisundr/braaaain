@@ -22,7 +22,7 @@ In the same clone, run:
 python3 -m braaaain search samples/settings.toml "How often should I water the basil?"
 ```
 
-It prints up to 5 sections, best first, each with its note, line, title, heading path, date and folder. Add `--json` for JSON. To search your own notes, give it your own settings file (see below). The search only reads your notes, and keeps its index in `.cache/braaaain` in your home folder.
+It prints up to 5 sections, best first, each with its note, line, title, heading path, date and folder. Add `--json` for JSON. To search your own notes, give it your own settings file (see below). The search only reads your notes. Its index has a copy of their text, and is in `.cache/braaaain` in your home folder.
 
 ## Score your own notes
 
@@ -35,7 +35,7 @@ output = "results"                   # the score table and a details file go her
 methods = ["keyword", "search-1", "qmd", "agent"]
 
 [search]                             # optional
-# folder = "/path/for/the/index"     # not in your notes or in a copy of this repo
+# folder = "/path/for/the/index"     # not in your notes or in a copy of this repo; best 1 per settings file
 # skip = ["/path/to/your/notes/old"] # folders that the search leaves out
 
 [agent]

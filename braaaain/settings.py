@@ -42,16 +42,22 @@ def copies_of_this_repo(path):
     return [p for p in (path, *path.parents) if (p / "braaaain" / "settings.py").is_file()]
 
 
+def check_notes(folders):
+    """Exit when a notes folder is missing, or when a note would be there twice."""
+    for folder in folders:
+        if not folder.is_dir():
+            sys.exit(f"stop: notes folder not found: {folder}")
+    for folder in folders:
+        if any(inside(folder, other) for other in folders if other is not folder):
+            sys.exit("stop: a notes folder is there twice, or is inside another one")
+
+
 def check(settings):
     """Exit with the reason when a run could write into the notes, publish them or be lost."""
     if not settings.methods or set(settings.methods) - set(METHODS):
         sys.exit(f"stop: methods takes one or more of: {', '.join(METHODS)}")
+    check_notes(settings.notes)
     for folder in settings.notes:
-        if not folder.is_dir():
-            sys.exit(f"stop: notes folder not found: {folder}")
-    for folder in settings.notes:
-        if any(inside(folder, other) for other in settings.notes if other is not folder):
-            sys.exit("stop: a notes folder is there twice, or is inside another one")
         if inside(settings.output, folder):
             sys.exit("stop: the output folder is inside a notes folder")
         if inside(settings.questions, folder):
@@ -85,13 +91,18 @@ def load_search(path):
     base = path.parent
     notes = [(base / folder).resolve() for folder in values["notes"]]
     table = values.get("search", {})
+    if unknown := set(table) - {"folder", "skip"}:
+        names = ", ".join(sorted(unknown))
+        sys.exit(f"stop: unknown name in [search]: {names}. It takes: folder, skip")
     chosen = table.get("folder")
     index_folder = base / chosen if chosen else Path.home() / ".cache" / "braaaain"
+    # The real path: making `notes/new/../../index` would make `new` in the notes.
+    index_folder = index_folder.resolve()
     skip = [base / folder for folder in table.get("skip", [])]
-    for kind, folders in (("notes", notes), ("skipped", skip)):
-        for folder in folders:
-            if not folder.is_dir():
-                sys.exit(f"stop: {kind} folder not found: {folder}")
+    check_notes(notes)
+    for folder in skip:
+        if not folder.is_dir():
+            sys.exit(f"stop: skipped folder not found: {folder}")
     if any(inside(index_folder, folder) for folder in notes):
         sys.exit(f"stop: the index folder is inside a notes folder: {index_folder}")
     if copies_of_this_repo(index_folder):
