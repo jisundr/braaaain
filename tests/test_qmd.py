@@ -171,6 +171,11 @@ class ResultsTest(QmdTest):
         self.assert_score(MISSED, [("other-1.md", 3)], question())
         self.assert_score(MISSED, [], question())
 
+    def test_a_title_can_be_right(self):
+        title = question(heading="Garden")
+        self.assert_score(FOUND, [("garden.md", 1)], title)
+        self.assert_score(MISSED, [("garden.md", HERBS_LINE)], title)
+
     def test_a_note_with_special_characters_in_its_path_is_found(self):
         item = question(note=SPECIAL, heading="Pots")
         self.assert_score(FOUND, [(SPECIAL, 3)], item)
@@ -327,6 +332,37 @@ class TableTest(QmdTest):
             ],
             [("good", "as asked", 1, True), ("good", "with topic", 1, True)],
         )
+
+    def test_the_places_of_qmd_are_saved(self):
+        second = self.base / "more" / "notes"
+        self.write_notes(second, {"garden.md": "# Shed\n\nShed text.\n"})
+        address = "qmd://notes/lost.md?index=braaaain"
+        results = [
+            (second / "garden.md", 3), ("gone.md", 1), (SPECIAL, 3), ("garden.md", HERBS_LINE)
+        ]
+        # garden.md is in both folders, so a question cannot expect it.
+        item = question(note=SPECIAL, heading="Pots")
+        # A note that is gone can also show as an address of qmd.
+        output = [{"file": str(self.notes / note), "line": line} for note, line in results]
+        output.append({"file": address, "line": 1})
+        (self.stand_in / "recorded.json").write_text(json.dumps({item["question"]: output}))
+        self.run_tool({}, item, notes=[self.notes, second])
+        [file] = (self.base / "out").glob("*.jsonl")
+        text = file.read_text(encoding="utf-8")
+        lines = [json.loads(line) for line in text.splitlines()]
+        for line in lines:
+            if line["method"] == "qmd":
+                self.assertEqual(
+                    [(place["folder"], place["note"], place["line"]) for place in line["places"]],
+                    [
+                        (2, "garden.md", 3),
+                        (1, "gone.md", 1),
+                        (1, SPECIAL, 3),
+                        (1, "garden.md", HERBS_LINE),
+                        (None, address, 1),
+                    ],
+                )
+        self.assertNotIn(str(self.base), text)
 
 
 class NoScoreTest(QmdTest):

@@ -29,7 +29,7 @@ The tool refuses a question when:
 ## Section rules
 1. Each method gives a note and a line. The line belongs to the nearest heading above it, of any level.
 2. A `#` line in a code block or front matter is not a heading.
-3. An expected section runs from its heading to the next heading of the same or a higher level.
+3. An expected section runs from its heading to the next heading of the same or a higher level. Under a level 1 heading, it ends at the next heading of any level. (C1)
 4. Headings match in any letter case, with extra spaces ignored.
 5. An empty expected `heading` means the text before the first heading. In a note with no headings, it means the whole note.
 6. Two copies of a heading are two sections. `occurrence` says which one is right.
@@ -46,7 +46,19 @@ Made-up numbers:
 
 With 1 pass, the two lowest-highest columns show "-".
 
-Under the table: the date, qmd version, agent model, counts of scored, refused and no-answer questions, and a fingerprint of the questions and of the notes. Compare two scores only when both fingerprints are the same.
+Under the table: the date, qmd version, agent model, counts of scored, refused and no-answer questions, a fingerprint of the questions and of the notes, and the number of the section rule. Compare two scores only when both fingerprints and the rule are the same.
+
+## Details file
+One JSON line per method, `id`, version and pass. It names notes, so it is private. (C2)
+- `found`, and `places`: all that the method returned, in order, before repeats are dropped and before the cut to 5.
+- A place has `folder` (its number in the settings), `note` (the path in that folder) and `line`. A place that does not exist is there too. `folder` is null when the place is in no notes folder.
+- `run`: the fingerprints, the section rule, the model or qmd version, time and cost.
+- The tool refuses to add passes to a run with another section rule or with no places.
+
+## Changes after the approval
+The owner approved both on 2026-12-24, through the coordinator: "Yes, make the change".
+- C1: section rule 3 is stricter for a level 1 heading. That is often the title, so any place in the note was right.
+- C2: the details file has the places, so that a run can be scored again without a new search.
 
 ## Sample cases
 A note with no headings, a note with the same heading twice, a question with `context`, a question with no answer in the notes, an unchecked question, a question with `approved` false and one with no `approved`.

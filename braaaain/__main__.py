@@ -7,10 +7,10 @@ import traceback
 from collections import Counter
 from pathlib import Path
 
-from braaaain import passes, report, settings
+from braaaain import passes, report, sections, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
-from braaaain.score import score
+from braaaain.score import name_places, score
 from braaaain.sections import split
 
 
@@ -43,7 +43,15 @@ def read_notes(folders):
     return notes
 
 
-def score_qmd(folders, notes, scored):
+def score_keyword(folders, notes, scored, test):
+    """Return (Scores, None)."""
+    scores = score(keyword.search, notes, scored)
+    name_places(scores, folders)
+    passes.record(scores, test)
+    return scores, None
+
+
+def score_qmd(folders, notes, scored, test):
     """Return (Scores, "incomplete" or None when not installed; the qmd version)."""
     command = qmd.installed()
     if not command:
@@ -52,7 +60,10 @@ def score_qmd(folders, notes, scored):
     try:
         version = qmd.version(command)
         qmd.index(command, folders)
-        return score(qmd.searcher(command), notes, scored), version
+        scores = score(qmd.searcher(command), notes, scored)
+        name_places(scores, folders)
+        passes.record(scores, {**test, "qmd version": version})
+        return scores, version
     except (qmd.QmdError, KeyboardInterrupt) as error:
         print(f"qmd incomplete: {error}", file=sys.stderr)
         return report.INCOMPLETE, version
@@ -92,6 +103,7 @@ def score_agent(config, folders, notes, scored, test, saved):
             return report.INCOMPLETE, config.model
         print("its finished passes are in the details file, for add_to", file=sys.stderr)
     scores.cost = method.cost
+    name_places(scores, folders)
     if saved:
         scores = passes.join(saved, scores)
     passes.record(scores, test)
@@ -127,18 +139,32 @@ def main():
         sys.exit("no questions to score")
 
     # A saved run that does not fit stops the tool before any search.
-    test, saved = None, None
+    questions_print, notes_print = report.fingerprints(questions, notes)
+    test = {
+        "questions": questions_print,
+        "notes": notes_print,
+        # A saved place names its folder by number, so the order counts too.
+        "notes folders": report.fingerprint(
+            (number, name)
+            for number, folder in enumerate(chosen.notes, 1)
+            for note, (name, _) in notes.items()
+            if Path(note).is_relative_to(folder)
+        ),
+        "section rule": sections.RULE,
+    }
+    agent_test, saved = None, None
     if config:
-        questions_print, notes_print = report.fingerprints(questions, notes)
-        test = {"questions": questions_print, "notes": notes_print, **config.test()}
+        agent_test = {**test, **config.test()}
         if "add_to" in chosen.agent:
             file = Path(sys.argv[1]).parent / str(chosen.agent["add_to"])
-            saved = passes.load(file, test)
+            saved = passes.load(file, agent_test)
 
     runs = {
-        "keyword": lambda: (score(keyword.search, lines_of, scored), None),
-        "qmd": lambda: score_qmd(chosen.notes, lines_of, scored),
-        "agent": lambda: score_agent(config, chosen.notes, lines_of, scored, test, saved),
+        "keyword": lambda: score_keyword(chosen.notes, lines_of, scored, test),
+        "qmd": lambda: score_qmd(chosen.notes, lines_of, scored, test),
+        "agent": lambda: score_agent(
+            config, chosen.notes, lines_of, scored, agent_test, saved
+        ),
     }
     results, versions = {}, {}
     ctrl_c = CtrlC()
