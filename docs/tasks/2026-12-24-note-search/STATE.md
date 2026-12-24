@@ -2,7 +2,7 @@
 task: 2026-12-24-note-search
 title: "Note search"
 stage: build
-status: in-progress
+status: blocked
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T06:48:58Z
-updated: 2026-12-24T07:31:53Z
+updated: 2026-12-24T07:56:43Z
 ---
 
 # Log
@@ -27,3 +27,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T07:26:45Z [design] S0 passed: 19 of 20 searches took up to 0.45 s at 10,000 sections and 0.51 s at 30,000. No network connection. No choice changes. Results in DESIGN-PLAN.md and SPEED.md. The build has not started. Blocked: waits for the owner's yes to merge the pull request.
 - 2026-12-24T07:30:53Z [build] Resumed after a block.
 - 2026-12-24T07:31:53Z [build] Build started.
+- 2026-12-24T07:56:43Z [build] Blocked: T6 is marked (approval). Read it in DESIGN.md, then run /kairyn:build 2026-12-24-note-search approve T6 "<words>"
