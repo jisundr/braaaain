@@ -2,7 +2,7 @@
 task: 2026-12-24-test-set
 title: "Test set"
 stage: build
-status: blocked
+status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T02:16:38Z
-updated: 2026-12-24T03:17:48Z
+updated: 2026-12-24T03:21:24Z
 ---
 
 # Log
@@ -26,3 +26,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T02:44:29Z [design] The owner approved the design on 2026-12-24, through the coordinator: "Approve the design", with each recommended choice. The time in the approval line is when it was recorded. `.kairyn/afk.yml` has its testing and security commands. Next: merge the pull request after the owner's yes, then the build. The build has not started.
 - 2026-12-24T02:50:36Z [build] Build started.
 - 2026-12-24T03:17:48Z [build] Blocked: limit build_usd $10 reached in a session: Reached maximum budget ($0.19). Spent $10.03 in build, $10.03 in this run. Last failed command: `python3 -m unittest tests.test_passes` exit 1 at the red check: stops at $25).\nText of your notes goes to Anthropic. Type yes to start:\n' ---------------------------------------------------------------------- Ran 18 tests in 1.660s FAILED (failures=22, errors=1)
+- 2026-12-24T03:21:24Z [build] Resumed after a block.
