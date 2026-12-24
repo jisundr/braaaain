@@ -67,6 +67,9 @@ class RuleTest(unittest.TestCase):
             ("[[a]] one two three [[b]]", False),
             ("[a](b) one two three four five [c](d)", False),
             ("one [a](b_(c)_d_(e)/f)", True),
+            ("|https://example.org|plum|red|sweet|", False),
+            ("请看 https://example.org/a。李子，很甜，很大，很红", False),
+            ("See the guide [[1]](notes/plum/tree/care.md)", True),
             ("x[[a]]y", False),  # 2 words are left, not 1.
         )
 
