@@ -29,5 +29,6 @@ summary: "Red and green evidence for each T<n>, written by afk.py."
 ## Manual checks
 The owner's words came through the coordinator of this work, on 2026-12-24; the time is when they arrived. No person ran AC9: the worker, an AI agent, did.
 
-- Run AC9: the worker (an AI agent, not a person), 2026-12-24T04:31:35Z, "qmd 2.9.0 on a copy of the samples: 4 of 5, then 5 of 6 after a note and its question were added, and the new note was found. The checksums of the default index, made up for this test, stayed the same."
-- Run AC17: the owner, 2026-12-24T04:19:02Z, "Yes, they are made up"
+Run AC9: the worker (an AI agent and not a person), 2026-12-24T04:31:35Z, "qmd 2.9.0 on a copy of the samples: 4 of 5, then 5 of 6 after a note and its question were added, and the new note was found. The checksums of the default index, made up for this test, stayed the same."
+
+Run AC17: the owner, 2026-12-24T04:19:02Z, "Yes, they are made up"
