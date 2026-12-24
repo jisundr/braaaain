@@ -32,7 +32,7 @@ Out: written answers, MCP, PDF and Word, phone, syncing. (D13)
 - R14: The scoring tool shall keep the results of `keyword`, the section rule and the table columns as they are. (request)
 - R15: Where a step finds at least 2 more first questions, as asked, than the best before it, the tool shall keep it; else the step goes. (D3, D9, A4)
 - R16: The tool shall find at least 12 of the 21 first questions, as asked. (D1)
-- R17: The tool shall find more final-check questions, as asked, than qmd, with 1 run each. (D10, A5)
+- R17: The tool shall find more final-check questions, as asked, in 1 run than qmd in the best of 3 runs. (D10, A5)
 - R18: The tool shall answer in up to 2 seconds, measured as Details says. (D2, Q1)
 
 ## Non-functional needs
@@ -68,13 +68,12 @@ A1 to A10 are in Details.
 - [ ] On the samples, `keyword` gives the same places and table row as commit 5f49fb6, time excluded. (R14)
 - [ ] For each step, a private record has both scores and "kept" or "dropped". (R15)
 - [ ] The private table shows 12 or more of 21, as asked. (R16)
-- [ ] One private table from one run shows this search above qmd; a tie fails. (R17)
+- [ ] 4 private tables with the same fingerprints and section rule, 3 of qmd and 1 of this search, show this search above the best qmd run; a tie fails. (R17)
 - [ ] The speed check in Details passes. (R18)
 
 ## Open questions and answers
-Details has the reasons.
-- Q1: What do the 2 seconds cover? Recommended: the whole command. A: open (owner)
-- Q2: If an early step reaches 12, do the other steps still get built? Recommended: yes. A: open (owner)
-- Q3: Which date does a result show? Recommended: the date written in the note. A: open (owner)
+- Q1: What do the 2 seconds cover? A: "Everything, from Enter to the answer". (owner)
+- Q2: If an early step reaches 12, do the other steps still get built? A: "Yes, try all three". (owner)
+- Q3: Which date does a result show? A: the rule in "Date of a result" in Details, approved with the requirements. (owner)
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-24T06:57:17Z, "Approve"

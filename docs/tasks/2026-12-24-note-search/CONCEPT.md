@@ -19,7 +19,7 @@ Braaaain gets its own search. A person or an AI asks a question and gets the 5 b
 - D7: English first. (user)
 - D8: If all 3 steps miss the goal: stop, look at the misses, decide with the owner. (user)
 - D9: "Helps" means at least 2 more questions found. (agent proposal; user accepted)
-- D10: At the end, this search and qmd each run once on 21 other private questions that are kept aside. This search must find more than qmd. (agent proposal; user accepted)
+- D10: At the end, this search runs once and qmd runs 3 times on 21 other private questions that are kept aside. This search must find more than the best qmd run. (agent proposal; user accepted; changed after the concept approval, with the requirements: before, qmd ran once)
 - D11: The index stays outside the notes and outside the public repo. (agent proposal; user accepted)
 - D12: Real scores stay private. (agent proposal; user accepted)
 - D13: Out: written answers, MCP access, PDF and Word, phone access, syncing. (user)
@@ -33,7 +33,7 @@ Braaaain gets its own search. A person or an AI asks a question and gets the 5 b
 | index | The tool's own copy of the notes' text, made for search. |
 | model | A file that lets the tool compare texts by meaning. |
 | first questions | The 21 scored private questions of the first task. |
-| final check | The one run on the 21 private questions that are kept aside. |
+| final check | The runs at the end, on the 21 private questions that are kept aside. |
 
 ## Open branches
 - None.

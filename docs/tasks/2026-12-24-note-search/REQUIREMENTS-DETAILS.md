@@ -1,7 +1,7 @@
 ---
 task: 2026-12-24-note-search
 stage: requirements
-summary: "Output fields, failure cases, scoring order, speed check, open questions and model facts for REQUIREMENTS.md."
+summary: "Output fields, failure cases, scoring order, speed check, assumptions and model facts for REQUIREMENTS.md."
 ---
 
 # Details: Note search
@@ -28,20 +28,19 @@ The tool says what happened in 1 message, apart from the results.
 ## Order of scoring
 1. Score `keyword` and step 1. Then add step 2, then step 3. Each is compared with the best one kept so far.
 2. After step 3, compare with the goal. If the search misses it, stop and decide with the owner. (D8)
-3. If the search reaches the goal, freeze the code and settings. Then do the final check once, for this search and qmd in 1 scoring run.
-4. Final-check questions that were used are no longer unseen. They cannot prove a later version.
+3. If the search reaches the goal, freeze the code and settings. Then do the final check: 3 scoring runs with only qmd, because its results move a little between runs, and 1 with only this search.
+4. Each run saves its own table, so the scoring tool needs no new feature. The 4 tables count only with the same 2 fingerprints and section rule: no note changes between the runs. This search has to beat the best qmd run.
+5. Final-check questions that were used are no longer unseen. They cannot prove a later version.
 
-## Speed check (if Q1 is accepted)
+## Speed check
 - Time from the start of the command to its last output, models loaded, index current. The check for changed notes counts.
 - Not in it: the download, the first index and indexing of changed notes. The tool shows that it is indexing.
 - 20 questions, one after the other: 19 of 20 take 2.0 seconds or less.
 - Run it twice on the owner's Mac: on the owner's notes, and on 10,000 made-up sections `(guess)` that a script makes.
 - "Time per search" in the score table is another number: there, the models load once for all questions.
 
-## Open questions
-- Q1: What do the 2 seconds cover? **Recommended:** all of it, from Enter to the answer, on your own notes. An AI starts the command again for each question, so you wait for that each time.
-- Q2: If step 1 or 2 already finds 12, do we still build the rest? **Recommended:** yes, try all 3. The goal is a minimum, and the final check against qmd works only once.
-- Q3: Which date does a result show? **Recommended:** the date written in the note's properties, else in its file name, else the day the file last changed, marked as such. A sync can change that last one.
+## Date of a result
+The date written in the note's properties, else in its file name, else the day the file last changed. The result says which one it is, because a sync can change the last one. (Q3)
 
 ## Assumptions
 | ID | Assumption | Owner |
@@ -50,7 +49,7 @@ The tool says what happened in 1 message, apart from the results.
 | A2 | Steps 2 and 3 can need 1 model each: 1 question covers both. With no terminal, for example when an AI runs it, the tool does not ask or download. A command downloads later. | owner |
 | A3 | The scoring tool never asks for a download. | design |
 | A4 | Step 1 stays as the base even if it is not 2 better than `keyword`: the search needs a part that works with no model. | owner |
-| A5 | The final check fails on a tie. A fail is handled as in D8. A run that crashes before it shows a score can start again. | owner |
+| A5 | The final check fails on a tie with the best qmd run. A fail is handled as in D8. A run that crashes before it shows a score can start again. | owner |
 | A6 | Real runs skip no folders, so qmd and this search see the same notes. | owner |
 | A7 | This repo says only "kept" or "dropped" for a step. "Goal reached" needs the owner's yes, as it tells a score. | owner |
 | A8 | The title is the `title` property, else the first level 1 heading, else the file name. | design |
