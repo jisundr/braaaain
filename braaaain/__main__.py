@@ -2,6 +2,8 @@
 
 `python3 -m braaaain search <settings file> "<question>" [--json]`: print the best
 sections.
+
+`python3 -m braaaain download <settings file>`: download the models of the search.
 """
 
 import json
@@ -15,7 +17,7 @@ from braaaain import passes, report, sections, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import name_places, score
-from braaaain.search import index, output, steps
+from braaaain.search import index, models, output, steps
 from braaaain.sections import split
 
 
@@ -53,14 +55,24 @@ def score_keyword(folders, notes, scored, test):
     return scores, None
 
 
-def score_search(search_settings, notes, scored, test):
-    """Score the search that a user runs. Return (Scores, None)."""
-    folders, index_folder, skip = search_settings
+def score_search(name, search_settings, notes, scored, test):
+    """Score the search with the steps up to `name`.
+
+    Return (Scores or None when its model is not here, None).
+    """
+    engine = None
+    if name in steps.WITH_MODEL:
+        engine = steps.start(search_settings)
+        if engine is None:  # Never the score of another step in its row.
+            return None, None
+    folders = search_settings.notes
     # The index is brought up to date once, so that is not in the time of a search.
-    with index.current(index_folder, folders, skip) as database:
+    with steps.opened(search_settings, engine) as tools:
+        if name in steps.WITH_MODEL and tools.meaning is None:
+            return None, None
 
         def find(_, text):
-            results = steps.STEPS["search-1"](database, text)
+            results = steps.STEPS[name](tools, text)
             return [(str(Path(r["folder"], r["path"])), r["line"]) for r in results]
 
         scores = score(find, notes, scored)
@@ -129,28 +141,51 @@ def score_agent(config, folders, notes, scored, test, saved):
 
 
 def search(settings_file, question, as_json):
-    folders, index_folder, skip = settings.load_search(settings_file)
-    with index.current(index_folder, folders, skip) as database:
-        results = steps.search(database, question)
+    chosen = settings.load_search(settings_file)
+    engine = steps.start(chosen, may_ask=True)
+    with steps.opened(chosen, engine) as tools:
+        results = steps.search(tools, question)
     show = output.as_json if as_json else output.as_text
     print(show(results), end="")
 
 
+def download(settings_file):
+    chosen = settings.load_search(settings_file)
+    needed = steps.models_of(chosen)
+    try:
+        models.download(chosen.models_folder, needed)
+    except models.Off as reason:
+        sys.exit(f"stop: {reason}")
+    print(f"on this computer: {models.names(needed)}, in {chosen.models_folder}")
+
+
+def run(command, *arguments):
+    """Run a command that saves as it goes, so Ctrl-C needs only a message."""
+    try:
+        command(*arguments)
+    except KeyboardInterrupt:
+        print("stopped", file=sys.stderr)
+        sys.exit(130)  # The usual exit code after Ctrl-C.
+
+
 def main():
+    if sys.argv[1:2] == ["download"] and len(sys.argv) == 3:
+        return run(download, Path(sys.argv[2]))
     if sys.argv[1:2] == ["search"] and len(sys.argv) >= 4:
         if sys.argv[4:] in ([], ["--json"]):
-            return search(Path(sys.argv[2]), sys.argv[3], bool(sys.argv[4:]))
-    if len(sys.argv) != 2 or sys.argv[1] == "search":
+            return run(search, Path(sys.argv[2]), sys.argv[3], bool(sys.argv[4:]))
+    if len(sys.argv) != 2 or sys.argv[1] in ("search", "download"):
         sys.exit(
             "usage: python3 -m braaaain <settings file>\n"
-            '       python3 -m braaaain search <settings file> "<question>" [--json]'
+            '       python3 -m braaaain search <settings file> "<question>" [--json]\n'
+            "       python3 -m braaaain download <settings file>"
         )
     chosen = settings.load(Path(sys.argv[1]))
     # A model without prices stops the run before any search.
     config = agent.config(chosen.agent) if "agent" in chosen.methods else None
     # So does an index folder that is not safe.
     search_settings = None
-    if "search-1" in chosen.methods:
+    if set(steps.STEPS) & set(chosen.methods):
         search_settings = settings.load_search(Path(sys.argv[1]))
     notes = read_notes(chosen.notes)
     text = chosen.questions.read_text(encoding="utf-8")
@@ -197,7 +232,12 @@ def main():
 
     runs = {
         "keyword": lambda: score_keyword(chosen.notes, lines_of, scored, test),
-        "search-1": lambda: score_search(search_settings, lines_of, scored, test),
+        "search-1": lambda: score_search(
+            "search-1", search_settings, lines_of, scored, test
+        ),
+        "search-2": lambda: score_search(
+            "search-2", search_settings, lines_of, scored, test
+        ),
         "qmd": lambda: score_qmd(chosen.notes, lines_of, scored, test),
         "agent": lambda: score_agent(
             config, chosen.notes, lines_of, scored, agent_test, saved

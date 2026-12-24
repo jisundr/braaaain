@@ -11,6 +11,7 @@ layout belong to T2.
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +47,11 @@ def checksums(folder):
         for file in folder.rglob("*")
         if file.is_file()
     }
+
+
+def without_off(messages):
+    """The messages of a search without the one that the search by meaning is off."""
+    return re.sub(r"\Asearch by meaning is off: no package .*\n", "", messages)
 
 
 def sqlite_files(folder):
@@ -171,6 +177,37 @@ class SearchTest(unittest.TestCase):
         output = self.search("norway")
         self.assertIn("Take wool socks.", output)
         self.assertNotIn("Take sandals.", output)
+
+    # Common words, a change after the approval of the design
+
+    def test_a_common_word_does_not_decide_the_order(self):
+        # The first note has each common word of the question, and only those.
+        self.add_note("a.md", "What is the way to do it? How is it? What do the others do?\n")
+        self.add_note("b.md", "A long text about many things, and one is a kumquat.\n")
+        output = self.search("What is the kumquat, and how do I do it?")
+        self.assertIn("one is a kumquat", output)
+        self.assertNotIn("What do the others do?", output)
+
+    def test_a_question_of_only_common_words_uses_all_of_them(self):
+        self.add_note("band.md", "The Who\n")
+        for question in ("Who is it?", "WHAT IS THE"):
+            with self.subTest(question):
+                self.assertTrue(self.search(question))
+        self.assertIn("The Who", self.search("who"))
+
+    def test_a_short_form_is_common_as_a_whole(self):
+        # The search splits "don't" in 2 words: "t" must not find a section.
+        self.add_note("a.md", "Plan T is here, and so is plan S.\n")
+        self.add_note("b.md", "One kumquat.\n")
+        for question in ("Why don't I see what's a kumquat?", "Why don\u2019t I see a kumquat?"):
+            with self.subTest(ascii(question)):
+                output = self.search(question)
+                self.assertIn("One kumquat.", output)
+                self.assertNotIn("Plan T", output)
+
+    def test_a_word_with_a_meaning_is_not_common(self):
+        self.add_note("a.md", "Not now.\n")
+        self.assertIn("Not now.", self.search("is it now"))
 
     # Through an index file
 

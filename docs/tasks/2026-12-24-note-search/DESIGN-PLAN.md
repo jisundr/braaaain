@@ -78,6 +78,9 @@ Each stop is a place to end with a tool that works. A run after a stop has new l
 - Keyword ranking: SQLite FTS5 as in `keyword`. A word in the title or heading path counts 2 times (guess). It is set on the samples, never tuned on private questions.
 - Download: fixed versions from Hugging Face, checked by SHA-256, and moved in place only when complete.
 
+## Changes after the approval
+In `DESIGN-CHANGES.md`: common words in step 1, the joining formula, and small ones of step 2.
+
 ## Risks
 - The 2 seconds are measured on one new, strong Mac with made-up text. Older Macs, battery power and a restart are not measured. The real code can be slower.
 - Public model scores are for web text, not for notes. Only the private scores decide.

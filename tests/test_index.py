@@ -23,7 +23,15 @@ import subprocess
 import sys
 import time
 
-from tests.test_search import OFFLINE, ROOT, SPARE_KEY, WATERING, checksums, sqlite_files
+from tests.test_search import (
+    OFFLINE,
+    ROOT,
+    SPARE_KEY,
+    WATERING,
+    checksums,
+    sqlite_files,
+    without_off,
+)
 from tests.test_search_output import OutputTest
 
 # Writes the path of each note that the tool opens to the file READS.
@@ -129,7 +137,7 @@ class IndexTest(OutputTest):
         output, messages = process.communicate(timeout=60)
         self.assertEqual(process.returncode, 0, messages)
         self.assertNotIn("Traceback", messages)
-        return json.loads(output), messages
+        return json.loads(output), without_off(messages)
 
     def reads(self, question, before=""):
         """Search, and return the paths in `notes` of the notes that were opened."""

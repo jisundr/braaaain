@@ -14,9 +14,14 @@ from pathlib import Path
 from braaaain.sections import front_matter_end, headings, split
 
 # Change it when the tables, or what goes in them, change: the index is made again.
-VERSION = 2
+VERSION = 3
 # The rows of note number N in `sections` are from N << SHIFT on.
 SHIFT = 20
+# The fields of a result, from `sections`.
+RESULT = (
+    "title, heading_path, text, date_from, folder, path, line,"
+    " coalesce(date, date(changed, 'unixepoch', 'localtime')) AS date"
+)
 
 
 def property_of(lines, name):
@@ -132,6 +137,14 @@ def rows_of(folder, path, found):
     ]
 
 
+def key_of(title, heading_path, text):
+    """The hash of what a section says: the same for a copy in another place."""
+    parts = [part.encode() for part in (title, heading_path, text)]
+    # With the lengths, so a word that moves to another field gives another hash.
+    lengths = " ".join(str(len(part)) for part in parts).encode()
+    return hashlib.sha256(b"\n".join([lengths, *parts])).digest()
+
+
 def update(database, note_folders, skip, reason=""):
     """Read the new and changed notes, and return True when the index changed.
 
@@ -166,10 +179,9 @@ def update(database, note_folders, skip, reason=""):
     # One transaction: after a stop, all of the update is there or none of it.
     database.execute("BEGIN IMMEDIATE")
     for number, _ in known.values():
-        database.execute(
-            "DELETE FROM sections WHERE rowid >= ? AND rowid < ?",
-            (number << SHIFT, (number + 1) << SHIFT),
-        )
+        rows = number << SHIFT, (number + 1) << SHIFT
+        database.execute("DELETE FROM sections WHERE rowid >= ? AND rowid < ?", rows)
+        database.execute("DELETE FROM keys WHERE number >= ? AND number < ?", rows)
         database.execute("DELETE FROM notes WHERE number = ?", (number,))
     for folder, path, state, rows in changed:
         number = database.execute(
@@ -181,6 +193,10 @@ def update(database, note_folders, skip, reason=""):
             " changed, folder, path, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             ((row_number, *row) for row_number, row in enumerate(rows, number << SHIFT)),
         )
+        database.executemany(
+            "INSERT INTO keys VALUES (?, ?)",
+            ((n, key_of(*row[:3])) for n, row in enumerate(rows, number << SHIFT)),
+        )
     database.execute("COMMIT")
     return True
 
@@ -191,6 +207,9 @@ def create(database):
         "CREATE TABLE notes"
         " (number INTEGER PRIMARY KEY, folder TEXT, path TEXT, state TEXT)"
     )
+    # The number is that of the row in `sections`.
+    database.execute("CREATE TABLE keys (number INTEGER PRIMARY KEY, key BLOB)")
+    database.execute("CREATE INDEX sections_of_key ON keys (key)")
     database.execute(
         "CREATE VIRTUAL TABLE sections USING fts5"
         "(title, heading_path, text, date UNINDEXED, date_from UNINDEXED,"
