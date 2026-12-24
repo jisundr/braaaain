@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from braaaain import report, settings
-from braaaain.methods import keyword
+from braaaain.methods import keyword, qmd
 from braaaain.questions import check
 from braaaain.score import score
 
@@ -21,6 +21,21 @@ def read_notes(folders):
                 lines = path.read_text(encoding="utf-8-sig").splitlines()
                 notes[str(path)] = (name.with_suffix("").as_posix(), lines)
     return notes
+
+
+def score_qmd(folders, notes, scored):
+    """Return (Scores, "incomplete" or None when not installed; the qmd version)."""
+    command = qmd.installed()
+    if not command:
+        return None, "not run"
+    version = "not run"
+    try:
+        version = qmd.version(command)
+        qmd.index(command, folders)
+        return score(qmd.searcher(command), notes, scored), version
+    except qmd.QmdError as error:
+        print(f"qmd incomplete: {error}", file=sys.stderr)
+        return report.INCOMPLETE, version
 
 
 def main():
@@ -48,8 +63,11 @@ def main():
     results = {}
     if "keyword" in chosen.methods:
         results["keyword"] = score(keyword.search, lines_of, scored)
+    qmd_version = "not run"
+    if "qmd" in chosen.methods:
+        results["qmd"], qmd_version = score_qmd(chosen.notes, lines_of, scored)
     counts = (len(scored), refused, no_answer)
-    text = report.table(results, counts, questions, notes)
+    text = report.table(results, counts, questions, notes, qmd_version)
     report.save(chosen.output, text, results)
     print(text, end="")
 

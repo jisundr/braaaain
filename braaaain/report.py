@@ -21,6 +21,9 @@ COLUMNS = [
     "Cost",
 ]
 
+# A method that started and failed has no score.
+INCOMPLETE = "incomplete"
+
 # The fields of a question that can change a score.
 FIELDS = (
     "id",
@@ -48,9 +51,11 @@ def fingerprints(questions, notes):
 
 
 def row(name, scores):
-    """The cells of one method; `scores` is None when it did not run."""
+    """The cells of one method; `scores` is None when it did not run, or INCOMPLETE."""
     if scores is None:
         return [name, "not run", "not run", "-", "-", "-", "-"]
+    if scores == INCOMPLETE:
+        return [name, INCOMPLETE, INCOMPLETE, "-", "-", "-", "-"]
     cells = [name]
     for version in VERSIONS:
         found = [line["found"] for line in scores.details if line["version"] == version]
@@ -58,15 +63,15 @@ def row(name, scores):
     return cells + ["-", "-", f"{scores.seconds:.1f} s", "$0"]
 
 
-def table(results, counts, questions, notes):
-    """The score table and its footer. `results` maps a method to its Scores."""
+def table(results, counts, questions, notes, qmd_version):
+    """The score table and its footer. `results` maps a method to its Scores or INCOMPLETE."""
     rows = [COLUMNS, ["---"] * len(COLUMNS)]
     rows += [row(name, results.get(method)) for method, name in METHODS.items()]
     questions_print, notes_print = fingerprints(questions, notes)
     scored, refused, no_answer = counts
     footer = {
         "date": datetime.date.today().isoformat(),
-        "qmd version": "not run",
+        "qmd version": qmd_version,
         "agent model": "not run",
         "scored questions": scored,
         "refused questions": refused,
@@ -88,5 +93,7 @@ def save(folder, text, results):
         file.write(text)
     with open(folder / f"details-{run}.jsonl", "x", encoding="utf-8") as file:
         for method, scores in results.items():
+            if scores in (None, INCOMPLETE):
+                continue
             for line in scores.details:
                 file.write(json.dumps({"method": method, **line}) + "\n")
