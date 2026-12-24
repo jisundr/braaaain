@@ -21,6 +21,16 @@ Decided by the coordinator, not by the owner.
 - The numbers are those of the README and the source of qmd 2.9.0. Nothing is tuned.
 - Equal sections are in the order of folder, path and line.
 
+## CH3: step 2 stays, and step 3 is built
+Decided by the owner on 2026-12-24, through the coordinator. The question was: "Keep step 2 as an exception, merge its pull request, and build step 3 for up to $11?" The answer: "Yes, merge and build step 3, up to $11". That is the approval of T9.
+- Step 2 stays as an exception to R15. The rule itself does not change, and it counts for step 3.
+- The goal in R16 does not change.
+
+## CH4: the second look reads 50 sections, not 20
+Recommended in the same question, so approved with the same words. It changes C3, C4 and the time budget.
+- The best 50 of steps 1 and 2 joined go in, and the best 5 of the new order come out.
+- S0 measured 20 and 40 sections. The time with 50 is in `STEP-3.md`.
+
 ## Small differences in step 2
 Made by the builder.
 - One text at a time goes through the model, not groups of 4. In a group, the other texts change the numbers of this small model a little (closeness 0.9993 instead of 1). Then an updated index would differ from a new one. It takes about 1.5 times as long.
@@ -31,3 +41,16 @@ Made by the builder.
 - The data of an image inside a note (base64) is left out of the search by meaning: it is no text.
 - `requires-python` stays 3.11, so NumPy is `>=2,<3`: 2.5.5 needs Python 3.12.
 - New files that `DESIGN.md` does not name: `tests/real_model.py` (the checks by hand with the real model) and `tests/fixtures/stand_in.py`. Changed because of the new message: `tests/test_index.py`, `tests/test_search.py`, `tests/test_search_safety.py`. `tests/speed.py` also measures step 2, with words of this repo.
+
+## Small differences in step 3
+Made by the builder.
+- The second look needs step 2: it reads the part that step 2 found closest. So with no model for step 2, both are off. To drop step 2 and keep step 3, `steps.py` has to give it another text (C9).
+- It reads up to 7,999 tokens, as its model page says. A part has at most 512 for the model of step 2, so in practice nothing is cut.
+- A question of over 512 tokens (about 350 words) gets no second look, because the design says never to cut it. 512 is what step 2 reads of a question. The review measured 3.2 GB of memory for 1 pair with 7,600 words.
+- When the question is too long or the model stops halfway, the search gives the results of steps 1 and 2 with a message, and scoring shows "not run" for the whole row.
+- 2 separate causes at once, such as no second model and vectors that cannot be written, give 2 messages.
+- One pair at a time goes through the model, not a group, for the reason of step 2: the other texts of a group change the numbers. It costs about the same time.
+- Its file is for ARM processors. On another one the second look is off, with a message, and nothing is downloaded for it. The page has files for Intel and AMD, but nobody ran them with this code.
+- The question before a download names only what is missing. After a "no" to the first model it does not ask about the second. After a "no" to only the second, it still asks when the settings name another first model.
+- The download is 21 MB, not 17: the 17 MB of C3 is the network without the file that cuts a text into tokens.
+- Changed because of the new message: `tests/test_search.py`. `tests/test_models.py`, `tests/test_meaning.py` and `tests/test_meaning_scoring.py` know the second model.

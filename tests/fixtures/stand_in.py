@@ -1,13 +1,18 @@
-"""Runs `python3 -m braaaain` with 2 made-up models, no package and no network.
+"""Runs `python3 -m braaaain` with made-up models, no package and no network.
 
 The stand-in gives words with 1 meaning (a group below) the same number, so texts with
 no shared word can be close. A model that is not the one of the settings gives other
-numbers. It serves the model files itself. Environment:
+numbers. The model of the second look, "judge", gives a higher number to a text when more
+of its words are in the question. The stand-in serves the model files itself. Environment:
 
-    STAND_IN_LOG    a line of JSON for each opened URL and each text that got a vector
-    STAND_IN_NET    "off", "short", "wrong" or "long": how a download goes wrong
+    STAND_IN_LOG    a line of JSON for each opened URL and each text that got a vector,
+                    and each [question, text] of the second look
+    STAND_IN_NET    "off", "short", "wrong" or "long": how a download goes wrong;
+                    "judge": there is no internet for that model only
     STAND_IN_STOP   kill the tool after so many vectors
-    STAND_IN_FAULT  the model does not start
+    STAND_IN_FAULT  the models do not start; "judge": only that one;
+                    "score": that one starts, and stops at its second text
+    STAND_IN_MACHINE  the kind of processor
 """
 
 import array
@@ -16,6 +21,7 @@ import io
 import json
 import math
 import os
+import platform
 import re
 import runpy
 import signal
@@ -43,19 +49,21 @@ def log(**line):
             file.write(json.dumps(line) + "\n")
 
 
-def model(name):
+def model(name, paths=("onnx/network.onnx", "tokenizer.json"), before="question: "):
     files = []
-    for path in ("onnx/network.onnx", "tokenizer.json"):
+    for path in paths:
         content = f"{name} {path} ".encode() * 90_000
         FILES[f"https://huggingface.co/made-up/{name}/resolve/{name}-v1/{path}"] = content
         files.append(models.File(path, len(content), hashlib.sha256(content).hexdigest()))
-    return models.Model(name, f"made-up/{name}", f"{name}-v1", *files, "question: ", 330)
+    network, tokenizer, *layers = files
+    source = f"made-up/{name}", f"{name}-v1"
+    return models.Model(name, *source, network, tokenizer, before, 330, tuple(layers))
 
 
 def open_url(url):
     log(url=url)
     content, fault = FILES[url], os.environ.get("STAND_IN_NET")
-    if fault == "off":
+    if fault == "off" or fault == "judge" and "/judge/" in url:
         raise OSError("no internet")
     changes = {"short": content[:-9], "wrong": b"x" + content[1:], "long": content + b"x"}
     return io.BytesIO(changes.get(fault, content))
@@ -65,7 +73,7 @@ class Engine:
     made = 0
 
     def __init__(self, chosen, folder):
-        if os.environ.get("STAND_IN_FAULT"):
+        if os.environ.get("STAND_IN_FAULT", "judge") not in ("judge", "score"):
             raise RuntimeError("made-up fault")
         self.model = chosen
         self.salt = (folder / chosen.network.path).read_bytes()[:20]
@@ -89,7 +97,13 @@ class Engine:
         return array.array("f", [number / length for number in numbers]).tobytes()
 
     def question(self, text):
-        return self.vector(self.model.before_question + text)
+        # As the real one: only the start of a very long question.
+        words = (self.model.before_question + text).split(" ")
+        return self.vector(" ".join(words[: self.model.tokens]))
+
+    def best(self, table, number, question):
+        scores = self.scores([[part] for part in table[number]], question)
+        return scores.index(max(scores))
 
     def table(self, sections):
         table = []
@@ -103,11 +117,41 @@ class Engine:
         return [max(sum(part[n] * x for n, x in asked) for part in parts) for parts in table]
 
 
+def meanings(text):
+    words = [word for word in re.findall(r"\w+", text.lower()) if word not in keywords.COMMON]
+    return [next((min(group) for group in GROUPS if word in group), word) for word in words]
+
+
+class SecondLook:
+    read = 0
+
+    def __init__(self, chosen, folder):
+        if os.environ.get("STAND_IN_FAULT", "score") != "score":
+            raise RuntimeError("made-up fault")
+        self.model = chosen
+
+    def reads(self, question):
+        return len(question.split()) < self.model.tokens
+
+    def score(self, question, text):
+        (question + text).encode()  # As a real model: only valid text.
+        log(pair=[question, text])
+        SecondLook.read += 1
+        if SecondLook.read == 2 and os.environ.get("STAND_IN_FAULT") == "score":
+            raise MemoryError("made-up fault")
+        asked, words = set(meanings(question)), meanings(text)
+        return sum(word in asked for word in words) / max(len(words), 1)
+
+
 if __name__ == "__main__":
     models.MEANING.clear()
     models.MEANING.update({name: model(name) for name in ("small-a", "small-b")})
+    judge = "onnx/judge.onnx", "tokenizer.json", "last/layer.safetensors"
+    models.SECOND_LOOK = model("judge", judge, "")
+    platform.machine = lambda: os.environ.get("STAND_IN_MACHINE", "arm64")
     models.open_url = open_url
     runner.check_packages = lambda: None
     runner.Engine = Engine
+    runner.SecondLook = SecondLook
     sys.addaudithook(no_network)
     runpy.run_module("braaaain", run_name="__main__", alter_sys=True)

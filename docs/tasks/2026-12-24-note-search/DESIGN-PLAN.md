@@ -79,7 +79,7 @@ Each stop is a place to end with a tool that works. A run after a stop has new l
 - Download: fixed versions from Hugging Face, checked by SHA-256, and moved in place only when complete.
 
 ## Changes after the approval
-In `DESIGN-CHANGES.md`: common words in step 1, the joining formula, and small ones of step 2.
+In `DESIGN-CHANGES.md`: common words in step 1, the joining formula, the second look at 50 sections, and small ones of steps 2 and 3.
 
 ## Risks
 - The 2 seconds are measured on one new, strong Mac with made-up text. Older Macs, battery power and a restart are not measured. The real code can be slower.

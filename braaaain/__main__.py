@@ -58,24 +58,26 @@ def score_keyword(folders, notes, scored, test):
 def score_search(name, search_settings, notes, scored, test):
     """Score the search with the steps up to `name`.
 
-    Return (Scores or None when its model is not here, None).
+    Return (Scores or None when a model it needs is not here, None).
     """
-    engine = None
-    if name in steps.WITH_MODEL:
-        engine = steps.start(search_settings)
-        if engine is None:  # Never the score of another step in its row.
-            return None, None
+    engines = steps.start(search_settings, name)
+    if not steps.can_run(name, engines):  # Never the score of another step in its row.
+        return None, None
     folders = search_settings.notes
     # The index is brought up to date once, so that is not in the time of a search.
-    with steps.opened(search_settings, engine) as tools:
-        if name in steps.WITH_MODEL and tools.meaning is None:
+    with steps.opened(search_settings, engines) as tools:
+        if not steps.can_run(name, tools):
             return None, None
 
         def find(_, text):
             results = steps.STEPS[name](tools, text)
             return [(str(Path(r["folder"], r["path"])), r["line"]) for r in results]
 
-        scores = score(find, notes, scored)
+        try:
+            scores = score(find, notes, scored)
+        except models.Off as reason:  # The second look cannot do one of the questions.
+            steps.say_off(name, reason, meaning=False)
+            return None, None
     name_places(scores, folders)
     passes.record(scores, test)
     return scores, None
@@ -142,8 +144,8 @@ def score_agent(config, folders, notes, scored, test, saved):
 
 def search(settings_file, question, as_json):
     chosen = settings.load_search(settings_file)
-    engine = steps.start(chosen, may_ask=True)
-    with steps.opened(chosen, engine) as tools:
+    engines = steps.start(chosen, may_ask=True)
+    with steps.opened(chosen, engines) as tools:
         results = steps.search(tools, question)
     show = output.as_json if as_json else output.as_text
     print(show(results), end="")
@@ -237,6 +239,9 @@ def main():
         ),
         "search-2": lambda: score_search(
             "search-2", search_settings, lines_of, scored, test
+        ),
+        "search-3": lambda: score_search(
+            "search-3", search_settings, lines_of, scored, test
         ),
         "qmd": lambda: score_qmd(chosen.notes, lines_of, scored, test),
         "agent": lambda: score_agent(
