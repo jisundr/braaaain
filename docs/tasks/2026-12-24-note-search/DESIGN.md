@@ -7,19 +7,19 @@ summary: "One Python command with 3 separate search steps, small local models an
 # Design: Note search
 
 ## Approach
-Option A. Each search is one short command that starts, answers and stops. The index is an SQLite file. The models run inside the command with ONNX Runtime. It meets each requirement, if the speed test S0 passes. If S0 fails, the owner decides about option B.
+Option A. Each search is one short command that starts, answers and stops. The index is an SQLite file. The models run inside the command with ONNX Runtime. It meets each requirement. The speed test S0 passed, so option B is not needed.
 
 `DESIGN-MODELS.md` has the library and the models (C1 to C4). `DESIGN-INDEX.md` has the index, joining, speed and separate steps (C5 to C9). `DESIGN-PLAN.md` has the time budget, S0, stops, cost and setup.
 
 ## Options
 | Option | What | Cost | Risk |
 |---|---|---|---|
-| A (smallest thing) | One command. It loads the models at each start. | About 140 MB of packages and 56 MB of models. | The 2 seconds: about 1.3 s is used (guess). |
+| A (smallest thing) | One command. It loads the models at each start. | About 150 MB of packages and 56 MB of models. | The 2 seconds: S0 used about 0.5 s. |
 | B | A, and a helper process that keeps the models in memory. | One more program to start, stop and update. | Old code or data in memory. It uses memory all day. |
 | C | Call qmd for the search. | Almost no code. | It is the tool to beat, and it is not our own search (D3, D4). |
 
 ## Tasks
-S0 is the first build task: a throwaway speed test, by hand, before `/kairyn:build`. No T starts before S0 passes. See `DESIGN-PLAN.md`.
+S0 is the first build task: a throwaway speed test, by hand, before `/kairyn:build`. It passed on 2026-12-24. See `DESIGN-PLAN.md`.
 
 Step 1, keywords:
 - T1: `search` finds a sample section by its text, title or heading path, through an index file. Files: `braaaain/__main__.py`, `braaaain/settings.py`, `braaaain/search/` (new), `pyproject.toml`, `samples/`, `tests/test_search.py` (new). Done: `python3 -m unittest tests.test_search` exits 0.
@@ -60,4 +60,4 @@ Tests use a stand-in model, so they need no package or download.
 | AC17 final check | T9 | Manual: 3 qmd runs, 1 run of this search |
 | AC18 speed | T9 | Manual: `python3 tests/speed.py`, on made-up and on the owner's notes |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-24T07:06:41Z, "Approve the design"

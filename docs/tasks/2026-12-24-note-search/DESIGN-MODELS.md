@@ -6,13 +6,13 @@ summary: "Choices C1 to C4: the library that runs the models, the 2 models, and 
 
 # Design choices: library and models
 
-Read on 2026-12-24 in the sources at the end of `DESIGN-PLAN.md`. Sizes are for a Mac with Apple silicon, unpacked. Nobody installed or ran anything.
+Read on 2026-12-24 in the sources at the end of `DESIGN-PLAN.md`. Sizes are for a Mac with Apple silicon, unpacked. S0 installed and ran the recommended options.
 
 ## C1: What runs the models inside the tool?
 | Option | Good | Bad |
 |---|---|---|
-| **A. ONNX Runtime and `tokenizers`, used directly (recommended)** | About 140 MB. Made only to run models, so it starts with less. | We write about 100 lines (guess) to turn text into numbers and back. |
-| B. FastEmbed 0.10.0 | About 150 MB. Those lines are ready-made. | One more layer. It does not run the second-look model of C3 without extra code. |
+| **A. ONNX Runtime and `tokenizers`, used directly (recommended)** | About 150 MB. Made only to run models, so it starts with less. | We write about 100 lines (guess) to turn text into numbers and back. |
+| B. FastEmbed 0.10.0 | About 160 MB. Those lines are ready-made. | One more layer. It does not run the second-look model of C3 without extra code. |
 | C. sentence-transformers with PyTorch | The least code, and most models work. | About 800 MB. Loading PyTorch alone can take a second or more (guess). |
 
 llama.cpp for Python has no ready Mac file on PyPI, so each user has to compile it.
@@ -44,7 +44,7 @@ It reads the question and a section together. That is slower and more exact, so 
 | B. ms-marco-MiniLM-L6-v2 | 23 MB | Apache 2.0 | 0.508 | 144 |
 | C. ettin-reranker-32m-v1 | 32 MB | Apache 2.0 | 0.578 | 93 |
 
-A is better and faster than B, the well-known one. Its makers did the test. Its bad side: the last small layers seem to be in separate files (the file sizes show this), so we do that sum ourselves, about 10 lines (guess). S0 compares our result with the example on the model page. If the order differs, take B.
+A is better and faster than B, the well-known one. Its makers did the test. Its bad side: the last small layers seem to be in separate files (the file sizes show this), so we do that sum ourselves, about 10 lines (guess). S0 did this sum: same order as the example on the model page, each score within 0.1.
 
 Say it like this: "It reads only 20 sections, so I can pay for a careful reader."
 

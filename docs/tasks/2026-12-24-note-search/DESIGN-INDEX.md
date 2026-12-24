@@ -16,7 +16,7 @@ One vector takes 384 x 4 bytes = 1.5 KB. A full comparison multiplies each store
 | 10,000 | 13,000 | 20 MB | 5 million |
 | 30,000 | 39,000 | 60 MB | 15 million |
 
-With 5 to 15 sections per note (guess), 2,000 notes are in this range. NumPy, which C1 installs, needs about 10 ms for 15 million (guess). Reading 60 MB takes longer: about 60 ms (guess).
+With 5 to 15 sections per note (guess), 2,000 notes are in this range. NumPy, which C1 installs, needs 3 ms for 15 million. Reading the vectors takes longer: 70 ms (both measured in S0).
 
 | Option | Good | Bad |
 |---|---|---|
@@ -38,18 +38,18 @@ The best 50 of each list go in. Say it like this: "Two judges, and I add up thei
 ## C7: How is the answer there in 2 seconds?
 | Option | Good | Bad |
 |---|---|---|
-| **A. Load only what is needed at each start (recommended)** | Nothing keeps running. Each search uses the current code and notes. | About 1.3 s each time (guess); see the budget in `DESIGN-PLAN.md`. |
-| B. A helper process that stays for 10 minutes after a search | Next searches take about 0.6 s (guess). | The first is as slow as A. It holds about 300 MB of memory (guess). It can crash, keep old code after an update, and other programs can talk to it. |
+| **A. Load only what is needed at each start (recommended)** | Nothing keeps running. Each search uses the current code and notes. | About 0.5 s each time (measured in S0). |
+| B. A helper process that stays for 10 minutes after a search | Next searches take about 0.3 s (worked out from S0). | The first is as slow as A. It holds about 300 MB of memory (guess). It can crash, keep old code after an update, and other programs can talk to it. |
 | C. A with less work: 10 sections in the second look, or a smaller model | Still simple. | It can find less. |
 
-C is the first way out if S0 is too slow, then B with the owner's yes. Say it like this: "I first measure if I need a helper at all."
+S0 passed, so B and C are not needed. Say it like this: "I measured it first, and I do not need a helper."
 
 ## C8: How does the index notice changes and stay right?
 **Notice:**
 
 | Option | Good | Bad |
 |---|---|---|
-| **A. Compare size, change times and file number of each note (recommended)** | About 50 ms for 2,000 notes (guess). It reads only changed notes. | Trusts the disk's change time. macOS sets it at each write. |
+| **A. Compare size, change times and file number of each note (recommended)** | 13 ms for 4,500 notes (measured in S0). It reads only changed notes. | Trusts the disk's change time. macOS sets it at each write. |
 | B. Read each note each time | Trusts nothing. | Slower with each note. |
 | C. A program that watches the folder | No check at the search. | It has to run all the time, and it misses changes while it is off. |
 

@@ -22,3 +22,5 @@ Stages append here.
 - 2026-12-24 [design] ONNX Runtime sends usage events from Macs by default since 1.29. Read the privacy page of a library before you use it in a tool that promises "nothing leaves the machine".
 - 2026-12-24 [design] `/kairyn:build` stops only at a slice marked `(approval)`. Mark the first slice after a point where a person has to run a private score.
 - 2026-12-24 [design] `tests/test_readme.py` expects one README command line with `samples/`. A second command needs a change in that test.
+- 2026-12-24 [design] The first run with newly installed packages takes about 4 times longer than later runs (1.8 s, not 0.45). Report it apart from the others.
+- 2026-12-24 [design] An SQLite table `WITHOUT ROWID` doubles the file when each row holds a 1.5 KB vector. Use a normal table.
