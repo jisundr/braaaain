@@ -364,6 +364,58 @@ class AddedPassesTest(PassesTest):
         with mock.patch.object(test_agent, "ROOT", tool):
             self.assert_refused(saved, reason="prompt")
 
+    def change(self, saved, change):
+        """Change each line of the saved run, as another version would have written it."""
+        file = self.work / saved
+        lines = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
+        for line in lines:
+            change(line)
+        file.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+
+    def test_a_run_under_another_section_rule_is_refused(self):
+        saved = self.save_1_pass()
+        self.change(saved, lambda line: line["run"]["test"].update({"section rule": 1}))
+        self.assert_refused(saved, reason="section rule")
+
+    def test_a_run_without_places_is_refused(self):
+        saved = self.save_1_pass()
+        self.change(saved, lambda line: line.pop("places"))
+        self.assert_refused(saved, reason="no places")
+
+    def test_a_run_of_the_first_version_is_refused_for_its_rule(self):
+        def first_version(line):
+            del line["places"], line["run"]["test"]["section rule"]
+            del line["run"]["test"]["notes folders"]
+
+        saved = self.save_1_pass()
+        self.change(saved, first_version)
+        self.assert_refused(saved, reason="section rule")
+
+    def test_notes_folders_in_another_order_are_refused(self):
+        # The number of a folder in the saved places would name another folder.
+        second = self.base / "more"
+        self.write_notes(second, {"shed.md": "# Shed\n"})
+        item = question()
+        folders = [self.notes, second]
+        self.run_tool({item["question"]: finds(HERBS)}, item, notes=folders)
+        self.assert_refused(self.keep(), reason="notes folders", notes=folders[::-1])
+
+    def test_added_passes_keep_the_places_of_each_pass(self):
+        item = question()
+        saved = self.save_1_pass()
+        self.run_tool({item["question"]: finds("Text under Roses")}, item, agent={"add_to": saved})
+        lines = [json.loads(line) for line in self.saved(".jsonl").splitlines()]
+        found = {
+            line["pass"]: [(place["note"], place["line"]) for place in line["places"]]
+            for line in lines
+            if line["method"] == "agent"
+        }
+        places = {
+            number: [("garden.md", test_agent.line_of(text))]
+            for number, text in ((1, HERBS), (2, "Text under Roses"))
+        }
+        self.assertEqual(found, places)
+
     def test_a_file_without_a_saved_agent_run_is_refused(self):
         self.assert_refused("../first/gone.jsonl", reason="add_to")
         self.run_tool({}, question(), methods=["keyword"])

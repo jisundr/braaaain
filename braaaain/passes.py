@@ -31,13 +31,25 @@ def run(search, notes, scored, passes, waited, stop):
 def load(path, test):
     """The agent results of a saved details file.
 
-    Exit when there are none, or when `test` differs from the test of that run.
+    Exit when there are none, when they have no places, or when `test` differs
+    from the test of that run.
     """
     try:
         lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         lines = [line for line in lines if line.pop("method") == "agent"]
         runs = [line.pop("run") for line in lines]
         saved, totals = runs[0]["test"], runs[0]["totals"]
+        # The first version of the tool saved no rule and no places.
+        if saved.get("section rule") != test["section rule"]:
+            sys.exit(
+                "stop: cannot add passes: the saved run has another section rule, "
+                "so its scores do not compare. Start a new run without add_to"
+            )
+        if not all(isinstance(line.get("places"), list) for line in lines):
+            sys.exit(
+                "stop: cannot add passes: the saved run has no places. "
+                "Start a new run without add_to"
+            )
         changed = [name for name in test if saved[name] != test[name]]
         scores = Scores(lines, totals["seconds"], totals["cost"], totals["searches"])
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
@@ -57,7 +69,7 @@ def join(saved, new):
 
 
 def record(scores, test):
-    """Put in each line what a later run needs to add passes to this one."""
+    """Put in each line what is needed to add passes to this run, or to score it again."""
     totals = {"seconds": scores.seconds, "cost": scores.cost, "searches": scores.searches}
     for line in scores.details:
         line["run"] = {"test": test, "totals": totals}

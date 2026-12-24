@@ -250,6 +250,19 @@ class SafetyTest(unittest.TestCase):
                     settings = self.write_settings(output=str(output), **inputs)
                     self.assert_stops(settings, "repo")
 
+    def test_the_details_file_names_notes_and_only_the_output_folder_gets_it(self):
+        before = checksums(self.repo, self.work)
+        self.assert_scores(self.write_settings(output="out"), "1 of 1 (100%)")
+        new = [Path(file) for file in set(checksums(self.repo, self.work)) - set(before)]
+        naming = [f for f in new if f.suffix != ".toml" and "tea.md" in f.read_text("utf-8")]
+        self.assertEqual([file.suffix for file in naming], [".jsonl"])
+        self.assertEqual({file.parent for file in naming}, {self.work / "out"})
+
+    def test_a_link_to_this_repo_as_the_output_stops(self):
+        (self.work / "link").symlink_to(self.repo, target_is_directory=True)
+        for output in ("link", "link/samples/results"):
+            self.assert_stops(self.write_settings(output=output), "repo")
+
     def test_real_scores_into_another_copy_of_this_repo_stop(self):
         copy = self.base / "copy"
         shutil.copytree(self.repo, copy)

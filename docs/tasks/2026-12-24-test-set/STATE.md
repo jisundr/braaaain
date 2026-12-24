@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T02:16:38Z
-updated: 2026-12-24T04:33:47Z
+updated: 2026-12-24T05:57:42Z
 ---
 
 # Log
@@ -32,3 +32,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T03:28:03Z [build] The reviewer's open findings need a person, qmd or a paid call: AC5 with real output, AC9 and AC17. By agreement through the coordinator, the gate commands and one review run by hand, outside the kairyn stages. See GATES.md.
 - 2026-12-24T03:35:13Z [review] One review ran by hand: 10 findings. Fixed in 17198e5: F1 to F5, F9 and F10. Open for a person: AC5 with real output, AC9 and AC17. Cost of all sessions: $15.06 of the $20 that the owner approved. Waits for the owner's merge decision.
 - 2026-12-24T04:33:47Z [review] A second review found 7 points; the 3 that the owner chose are fixed in 7a9e601. A worker ran AC9 with qmd 2.9.0. The owner confirmed AC17: "Yes, they are made up". Open: AC5 with real model output, until the first paid run. Waits for the owner's merge decision.
+- 2026-12-24T05:57:42Z [requirements] The owner approved changes C1 (a stricter section rule for a title) and C2 (the details file has the places) on 2026-12-24, through the coordinator: "Yes, make the change". Both requirement files are updated. Built by hand, test first, outside the kairyn stages, in a pull request of its own.

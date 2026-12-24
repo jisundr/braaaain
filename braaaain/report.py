@@ -1,12 +1,14 @@
 """The score table and the details file.
 
-The table holds numbers only: no question text, note name, heading or id.
+The table holds numbers only: no question text, note name, heading or id. The
+details file names notes and ids, so it is private.
 """
 
 import datetime
 import hashlib
 import json
 
+from braaaain import sections
 from braaaain.score import VERSIONS
 
 METHODS = {"keyword": "Keyword", "agent": "Grep agent", "qmd": "qmd"}
@@ -87,6 +89,7 @@ def table(results, counts, questions, notes, qmd_version, agent_model):
         "no-answer questions": no_answer,
         "questions fingerprint": questions_print,
         "notes fingerprint": notes_print,
+        "section rule": sections.RULE,
     }
     lines = ["| " + " | ".join(cells) + " |" for cells in rows]
     lines.append("")

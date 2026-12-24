@@ -7,7 +7,10 @@ a list of (path of the note, line).
 A run saves 2 files in the output folder, which may not exist yet:
 - one `.md` file: the score table and its footer, the same as on stdout
 - one `.jsonl` file: the details, 1 line per `id`, version and pass, with
-  `id`, `version` ("as asked" or "with topic"), `pass` (from 1) and `found`
+  `id`, `version` ("as asked" or "with topic"), `pass` (from 1), `found`, and
+  `places`: all that the method returned, in order, each with the number of its
+  notes folder in the settings, the path of the note in it and the line. The
+  folder is null when the place is in no notes folder.
 
 The footer has one line for each label in FOOTER, as "<label>: <value>".
 """
@@ -61,6 +64,7 @@ FOOTER = [
     "no-answer questions",
     "questions fingerprint",
     "notes fingerprint",
+    "section rule",
 ]
 
 GARDEN = """\
@@ -426,6 +430,7 @@ class TableTest(ScoreTest):
             question("lemurid-4", **{**private, "in_notes": False, "expected": []}),
         )
         self.assertEqual(self.row(stdout)["As asked"], "1 of 1 (100%)")
+        self.assertIn("zebrafile.md", self.saved(".jsonl"))
         printed = stdout[stdout.index("| Method") :]
         for place, text in (("printed", printed), ("saved", self.saved(".md"))):
             for item in ("wombat", "narwhal", "zebrafile", "quokka", "lemurid"):
@@ -458,6 +463,36 @@ class DetailsFileTest(ScoreTest):
                 ("never", "with topic", 1, False),
             ],
         )
+
+    def places(self, name, version):
+        lines = [json.loads(line) for line in self.saved(".jsonl").splitlines()]
+        [found] = [x["places"] for x in lines if (x["id"], x["version"]) == (name, version)]
+        self.assertEqual({place["folder"] for place in found} - {1}, set())
+        return [(place["note"], place["line"]) for place in found]
+
+    def test_all_places_are_saved_in_order_before_repeats_and_the_cut(self):
+        item = question(context="topic")
+        roses, shed = at("Text under Roses."), at("## Roses", "deep/shed.md")
+        asked = [roses, roses, shed, ("gone.md", 7), ("garden.md", 999), ("garden.md", 0)]
+        asked += [at("Text under Tulips."), at("Text under Ferns."), HERBS]
+        self.run_tool({item["question"]: asked, item["question"] + " topic": [HERBS]}, item)
+        self.assertEqual(self.places("good", "as asked"), asked)
+        self.assertEqual(self.places("good", "with topic"), [HERBS])
+
+    def test_one_search_for_both_versions_saves_its_places_twice(self):
+        self.run_tool({question()["question"]: [HERBS]}, question(), question("none"))
+        for version in ("as asked", "with topic"):
+            self.assertEqual(self.places("good", version), [HERBS])
+            self.assertEqual(self.places("none", version), [])
+
+    def test_the_details_file_names_the_test_that_it_belongs_to(self):
+        stdout, _ = self.run_tool({}, question())
+        footer = self.footer(stdout)
+        for line in self.saved(".jsonl").splitlines():
+            test = json.loads(line)["run"]["test"]
+            self.assertEqual(test["questions"], footer["questions fingerprint"])
+            self.assertEqual(test["notes"], footer["notes fingerprint"])
+            self.assertEqual(str(test["section rule"]), footer["section rule"])
 
 
 if __name__ == "__main__":

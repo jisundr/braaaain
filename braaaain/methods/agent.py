@@ -282,7 +282,11 @@ class Agent:
         return text or "the note is empty"
 
     def places(self, content):
-        """The (note, line) of the answer. A path that is not a note is None."""
+        """The (note, line) of the answer.
+
+        A path that grep does not show becomes (None, path). So it is never a
+        note, not even when it is the full path of one.
+        """
         texts = [block.text for block in content if block.type == "text"]
         try:
             places = [(place["path"], place["line"]) for place in json.loads(texts[-1])["places"]]
@@ -290,4 +294,4 @@ class Agent:
                 raise ValueError("a place needs a text path and a whole line number")
         except (IndexError, KeyError, TypeError, ValueError) as error:
             raise Failed(f"the answer is not in the asked format: {error}") from error
-        return [(self.note_of.get(path), line) for path, line in places]
+        return [(self.note_of.get(path, (None, path)), line) for path, line in places]

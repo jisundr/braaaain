@@ -264,6 +264,11 @@ class ResultsTest(AgentTest):
         self.assert_score(MISSED, finds(ROSES))
         self.assert_score(MISSED, finds("Other text 1"))
 
+    def test_a_title_can_be_right(self):
+        title = question(heading="Garden")
+        self.assert_score(FOUND, finds("Text under Garden"), title)
+        self.assert_score(MISSED, finds(HERBS), title)
+
     def test_no_place_is_a_miss_and_not_a_failure(self):
         calls = self.assert_score(MISSED, answers())
         self.assertEqual(len(calls), 1)
@@ -710,6 +715,25 @@ class TableTest(AgentTest):
             ],
             [("good", "as asked", 1, True), ("good", "with topic", 1, True)],
         )
+
+    def test_the_places_of_the_agent_are_saved(self):
+        # The full path of a real note is not a path that grep shows: it is wrong.
+        full = str(self.notes / "garden.md")
+        wrong = [["1/gone.md", 1], [full, line_of(HERBS)], ["", 1], [{"of": HERBS}, 999]]
+        places = [*wrong, [{"of": ROSES}, line_of(ROSES)]]
+        self.assert_score(MISSED, [grep(HERBS, ROSES), {"places": places}])
+        for line in map(json.loads, self.saved(".jsonl").splitlines()):
+            if line["method"] == "agent":
+                self.assertEqual(
+                    [(place["folder"], place["note"], place["line"]) for place in line["places"]],
+                    [
+                        (None, "1/gone.md", 1),
+                        (None, full, line_of(HERBS)),
+                        (None, "", 1),
+                        (1, "garden.md", 999),
+                        (1, "garden.md", line_of(ROSES)),
+                    ],
+                )
 
     def test_the_api_key_is_not_printed_sent_or_saved(self):
         run, calls = self.run_tool({question()["question"]: finds(HERBS)}, question())

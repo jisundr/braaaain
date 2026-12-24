@@ -35,7 +35,10 @@ cap_usd = 25                         # for this run
 - The questions have the same fields as `samples/questions.jsonl`. The tool refuses a question until `answer_checked` and `approved` are true.
 - **qmd** needs [qmd](https://github.com/tobi/qmd). Its first use downloads about 2 GB of models. The tool keeps its own index, named `braaaain`.
 - **agent** costs money and sends text of your notes to Anthropic. It needs `pip install "anthropic>=2,<3"` and `ANTHROPIC_API_KEY`. It shows a cost estimate and waits for a yes. Another model also needs its prices in `[agent.prices]`: `input`, `cache_write`, `cache_read` and `output`, in dollars per million tokens.
-- A method that is not installed shows "not run". The details file has the `id` of each question, so keep the output folder private.
+- A question that expects a title (a level 1 heading, `#`) counts only the text up to the next heading. A lower heading counts with its sub-sections.
+- A method that is not installed shows "not run".
+- **Keep the output folder private.** The details file names your notes: for each question `id`, it has the path and line of every place a method returned. The tool will not write it in your notes folders or, for your own notes, in a copy of this repo. It cannot tell if another folder is public.
+- Compare two scores only when the fingerprints and the section rule under both tables are the same. Passes cannot be added to a run that was made under another section rule or has no saved places.
 
 ## Why the name
 

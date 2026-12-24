@@ -309,7 +309,7 @@ class SectionRulesTest(ToolTest):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(score(run), "1 of 1 (100%)")
 
-    def test_rule_3_a_section_ends_at_a_heading_of_the_same_or_a_higher_level(self):
+    def test_rule_3_a_title_ends_at_the_next_heading_and_others_keep_their_sub_sections(self):
         texts = {
             text: ("herbs.md", line_of("herbs.md", text))
             for text in (
@@ -322,13 +322,37 @@ class SectionRulesTest(ToolTest):
             )
         }
         for heading, inside in (
-            ("Herbs", list(texts)[:5]),
+            ("Herbs", list(texts)[:1]),
             ("Watering the Basil", list(texts)[1:4]),
             ("In summer", list(texts)[2:4]),
             ("Soil", list(texts)[4:5]),
+            ("Tools", list(texts)[5:]),
         ):
             for text, result in texts.items():
                 self.assert_found(text in inside, section("herbs", heading), result)
+
+    def test_rule_3_a_title_with_no_other_heading_is_the_whole_note(self):
+        lines = ["", "# Jam", "", "Boil the plums.", "", "Stir.", "", "The last line."]
+        (self.notes / "jam.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        for line in range(2, len(lines) + 1):
+            self.assert_found(True, section("jam", "Jam"), ("jam.md", line))
+        # The text before the title is another section.
+        self.assert_found(False, section("jam", "Jam"), ("jam.md", 1))
+
+    def test_rule_3_a_title_ends_at_a_second_title(self):
+        text = "# Jam\n\nBoil.\n\n# Jelly\n\nStrain.\n\n## Jars\n\nWash.\n"
+        (self.notes / "jam.md").write_text(text, encoding="utf-8")
+        for heading, right in (("Jam", 3), ("Jelly", 7)):
+            for line in (3, 7, 11):
+                self.assert_found(line == right, section("jam", heading), ("jam.md", line))
+
+    def test_rule_3_the_real_keyword_search_can_find_a_title(self):
+        for words, answer in (("text under herbs", "1 of 1 (100%)"), ("noon", "0 of 1 (0%)")):
+            with self.subTest(words):
+                item = question(expected=[section("herbs", "Herbs")], question=words)
+                self.write_questions(item)
+                run = self.run_command("-m", "braaaain", str(self.settings))
+                self.assertEqual(score(run), answer, run.stderr)
 
     def test_rule_4_letter_case_and_extra_spaces_do_not_matter(self):
         result = ("herbs.md", line_of("herbs.md", "Text under Watering."))
