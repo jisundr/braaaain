@@ -6,8 +6,10 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from braaaain.search import models
+
 QMD_INDEX = "braaaain"
-METHODS = ("keyword", "search-1", "qmd", "agent")
+METHODS = ("keyword", "search-1", "search-2", "qmd", "agent")
 
 
 @dataclass
@@ -17,6 +19,18 @@ class Settings:
     output: Path
     methods: list[str]
     agent: dict
+
+
+@dataclass
+class SearchSettings:
+    notes: list[Path]
+    folder: Path  # The index and the models go here.
+    skip: list[Path]
+    model: models.Model  # For search by meaning.
+
+    @property
+    def models_folder(self):
+        return self.folder / "models"
 
 
 def inside(path, folder):
@@ -83,7 +97,7 @@ def check_output(folder):
 
 
 def load_search(path):
-    """Return (the notes folders, the index folder, the folders to skip) of a search.
+    """Return the SearchSettings.
 
     Exit before anything is written when a folder is missing or the index is not safe.
     """
@@ -91,9 +105,12 @@ def load_search(path):
     base = path.parent
     notes = [(base / folder).resolve() for folder in values["notes"]]
     table = values.get("search", {})
-    if unknown := set(table) - {"folder", "skip"}:
+    if unknown := set(table) - {"folder", "model", "skip"}:
         names = ", ".join(sorted(unknown))
-        sys.exit(f"stop: unknown name in [search]: {names}. It takes: folder, skip")
+        sys.exit(f"stop: unknown name in [search]: {names}. It takes: folder, model, skip")
+    name = table.get("model", next(iter(models.MEANING)))
+    if name not in models.MEANING:
+        sys.exit(f"stop: unknown model in [search]: {name}. It takes: {', '.join(models.MEANING)}")
     chosen = table.get("folder")
     index_folder = base / chosen if chosen else Path.home() / ".cache" / "braaaain"
     # The real path: making `notes/new/../../index` would make `new` in the notes.
@@ -103,11 +120,14 @@ def load_search(path):
     for folder in skip:
         if not folder.is_dir():
             sys.exit(f"stop: skipped folder not found: {folder}")
-    if any(inside(index_folder, folder) for folder in notes):
-        sys.exit(f"stop: the index folder is inside a notes folder: {index_folder}")
-    if copies_of_this_repo(index_folder):
-        sys.exit(f"stop: the index folder is in this public repo: {index_folder}")
-    return notes, index_folder, skip
+    found = SearchSettings(notes, index_folder, skip, models.MEANING[name])
+    # The folder of the models can be a link to another place.
+    for kind, place in (("index", found.folder), ("model", found.models_folder.resolve())):
+        if any(inside(place, folder) for folder in notes):
+            sys.exit(f"stop: the {kind} folder is inside a notes folder: {place}")
+        if copies_of_this_repo(place):
+            sys.exit(f"stop: the {kind} folder is in this public repo: {place}")
+    return found
 
 
 def load(path):

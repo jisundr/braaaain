@@ -33,7 +33,7 @@ Say it like this: "At my size, comparing everything is exact and takes milliseco
 | B. Add the scores | Uses that difference. | The 2 scores have other scales. Each weight has to be tuned, and 21 questions are too few for that. |
 | C. Let the second look sort it out | No formula. | Step 2 then needs step 3, so neither can be dropped alone. |
 
-The best 50 of each list go in. Say it like this: "Two judges, and I add up their rankings, not their marks."
+The best 50 of each list go in. Corrected after the approval: qmd's formula also has a bonus, see `DESIGN-CHANGES.md`. Say it like this: "Two judges, and I add up their rankings, not their marks."
 
 ## C7: How is the answer there in 2 seconds?
 | Option | Good | Bad |

@@ -11,7 +11,13 @@ import json
 from braaaain import sections
 from braaaain.score import VERSIONS
 
-METHODS = {"keyword": "Keyword", "agent": "Grep agent", "qmd": "qmd", "search-1": "search-1"}
+METHODS = {
+    "keyword": "Keyword",
+    "agent": "Grep agent",
+    "qmd": "qmd",
+    "search-1": "search-1",
+    "search-2": "search-2",
+}
 
 COLUMNS = [
     "Method",

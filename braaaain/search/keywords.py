@@ -4,6 +4,8 @@ import re
 import sqlite3
 import unicodedata
 
+from braaaain.search import index
+
 # A word in the title or the heading path counts 2 times. The other columns are not searched.
 RANK = "bm25(sections, 2.0, 2.0, 1.0)"
 
@@ -42,8 +44,7 @@ def search(database, question, limit=5):
     cursor = database.cursor()
     cursor.row_factory = sqlite3.Row
     rows = cursor.execute(
-        "SELECT title, heading_path, text, date_from, folder, path, line,"
-        " coalesce(date, date(changed, 'unixepoch', 'localtime')) AS date"
+        f"SELECT {index.RESULT}"
         " FROM sections WHERE sections MATCH ?"
         # Not by rowid: an updated index must order equal sections as a new one does.
         f" ORDER BY {RANK}, folder, path, line LIMIT ?",

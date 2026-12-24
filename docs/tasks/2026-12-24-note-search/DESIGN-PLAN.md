@@ -79,7 +79,7 @@ Each stop is a place to end with a tool that works. A run after a stop has new l
 - Download: fixed versions from Hugging Face, checked by SHA-256, and moved in place only when complete.
 
 ## Changes after the approval
-- 2026-12-24, step 1: very common English words (what, is, the, how, do and so on) are left out of the keyword search, with a fixed list in `keywords.py`. If only common words are left, it searches with all of them. The words in the notes and the `keyword` method stay as they are. The coordinator asked for it together with the owner's words for step 2: "Yes, build step 2, up to $11".
+In `DESIGN-CHANGES.md`: common words in step 1, the joining formula, and small ones of step 2.
 
 ## Risks
 - The 2 seconds are measured on one new, strong Mac with made-up text. Older Macs, battery power and a restart are not measured. The real code can be slower.
