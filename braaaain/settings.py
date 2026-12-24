@@ -77,14 +77,26 @@ def check_output(folder):
 
 
 def load_search(path):
-    """Return (the notes folders, the index folder, the folders to skip) of a search."""
+    """Return (the notes folders, the index folder, the folders to skip) of a search.
+
+    Exit before anything is written when a folder is missing or the index is not safe.
+    """
     values = tomllib.loads(path.read_text(encoding="utf-8"))
     base = path.parent
     notes = [(base / folder).resolve() for folder in values["notes"]]
     table = values.get("search", {})
     chosen = table.get("folder")
     index_folder = base / chosen if chosen else Path.home() / ".cache" / "braaaain"
-    return notes, index_folder, [base / folder for folder in table.get("skip", [])]
+    skip = [base / folder for folder in table.get("skip", [])]
+    for kind, folders in (("notes", notes), ("skipped", skip)):
+        for folder in folders:
+            if not folder.is_dir():
+                sys.exit(f"stop: {kind} folder not found: {folder}")
+    if any(inside(index_folder, folder) for folder in notes):
+        sys.exit(f"stop: the index folder is inside a notes folder: {index_folder}")
+    if copies_of_this_repo(index_folder):
+        sys.exit(f"stop: the index folder is in this public repo: {index_folder}")
+    return notes, index_folder, skip
 
 
 def load(path):

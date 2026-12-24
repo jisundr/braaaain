@@ -238,4 +238,6 @@ def current(folder, note_folders, skip=()):
         fcntl.flock(lock, fcntl.LOCK_EX)
         file = refresh(folder, note_folders, skip)
         with contextlib.closing(sqlite3.connect(file)) as database:
+            if not database.execute("SELECT 1 FROM notes LIMIT 1").fetchone():
+                print("no notes in the notes folders", file=sys.stderr)
             yield database
