@@ -65,7 +65,7 @@ cap_usd = 25                         # for this run
 ```
 
 - The questions have the same fields as `samples/questions.jsonl`. The tool refuses a question until `answer_checked` and `approved` are true.
-- **search-1** is the search by words, **search-2** is that and the search by meaning together, and **search-3** is both with the second look: what the `search` command gives. All use the `[search]` settings. The scoring tool never asks for a download: without the packages or a model that it needs, a row shows "not run".
+- **search-1** is the search by words, **search-2** is that and the search by meaning together, and **search-3** is both with the second look: what the `search` command gives. All use the `[search]` settings. The scoring tool never asks for a download: without the packages or a model that it needs, a row shows "not run". `search-3` also shows it when a question is too long for the second look (over 512 tokens, about 350 words).
 - **qmd** needs [qmd](https://github.com/tobi/qmd). Its first use downloads about 2 GB of models. The tool keeps its own index, named `braaaain`.
 - **agent** costs money and sends text of your notes to Anthropic. It needs `pip install "anthropic>=2,<3"` and `ANTHROPIC_API_KEY`. It shows a cost estimate and waits for a yes. Another model also needs its prices in `[agent.prices]`: `input`, `cache_write`, `cache_read` and `output`, in dollars per million tokens.
 - A question that expects a title (a level 1 heading, `#`) counts only the text up to the next heading. A lower heading counts with its sub-sections.

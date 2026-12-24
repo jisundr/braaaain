@@ -45,7 +45,10 @@ Made by the builder.
 ## Small differences in step 3
 Made by the builder.
 - The second look needs step 2: it reads the part that step 2 found closest. So with no model for step 2, both are off. To drop step 2 and keep step 3, `steps.py` has to give it another text (C9).
-- It reads up to 7,999 tokens, as its model page says. A part has at most 512 for the model of step 2, so in practice nothing is cut. A question that leaves no room for a text keeps the order of steps 1 and 2, with a message.
+- It reads up to 7,999 tokens, as its model page says. A part has at most 512 for the model of step 2, so in practice nothing is cut.
+- A question of over 512 tokens (about 350 words) gets no second look, because the design says never to cut it. 512 is what step 2 reads of a question. The review measured 3.2 GB of memory for 1 pair with 7,600 words.
+- When the question is too long or the model stops halfway, the search gives the results of steps 1 and 2 with a message, and scoring shows "not run" for the whole row.
+- 2 separate causes at once, such as no second model and vectors that cannot be written, give 2 messages.
 - One pair at a time goes through the model, not a group, for the reason of step 2: the other texts of a group change the numbers. It costs about the same time.
 - Its file is for ARM processors. On another one the second look is off, with a message, and nothing is downloaded for it. The page has files for Intel and AMD, but nobody ran them with this code.
 - The question before a download names only what is missing. After a "no" to the first model it does not ask about the second. After a "no" to only the second, it still asks when the settings name another first model.

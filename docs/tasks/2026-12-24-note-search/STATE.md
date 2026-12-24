@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T06:48:58Z
-updated: 2026-12-24T08:37:13Z
+updated: 2026-12-24T09:19:00Z
 ---
 
 # Log
@@ -30,3 +30,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T07:56:43Z [build] Blocked: T6 is marked (approval). Read it in DESIGN.md, then run /kairyn:build 2026-12-24-note-search approve T6 "<words>"
 - 2026-12-24T08:04:05Z [build] Step 1 (T1 to T5) was reviewed by hand in 1 fresh session, because kairyn reviews only after all tasks. 9 findings, all fixed. See STEP-1.md. The pull request for step 1 is made by hand. T6 is not approved. Waits for the private scores of `keyword` and `search-1` and the merge decision of the owner.
 - 2026-12-24T08:37:13Z [build] Step 1 is merged. The owner approved T6 on 2026-12-24, through the coordinator: "Yes, build step 2, up to $11". This does not cover T9. T6 to T8 were built by hand on a new branch, and reviewed in 1 fresh session: 8 findings, 7 fixed, 1 open. See STEP-2.md and DESIGN-CHANGES.md. Blocked: waits for the private scores of `search-1` and `search-2` and the merge decision of the owner. T9 is not approved.
+- 2026-12-24T09:19:00Z [build] Step 2 is merged. The owner approved T9 on 2026-12-24, through the coordinator: "Yes, merge and build step 3, up to $11". Step 2 stays as an exception to R15; the rule and the goal in R16 do not change. T9 was built by hand on a new branch, with 50 sections in the second look, and reviewed in 1 fresh session: 8 findings and 2 more in the check of the fixes, 9 fixed, 1 accepted. See STEP-3.md and DESIGN-CHANGES.md. Blocked: waits for the private scores of `search-3`, the timing on the owner's notes and the merge decision of the owner. The goal and the final check are open.
