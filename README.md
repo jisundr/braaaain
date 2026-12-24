@@ -2,7 +2,40 @@
 
 Ask your own notes a question and get a cited answer, on your own machine.
 
-> **Status: planning.** Nothing here works yet. The first task is a set of test questions and scores for existing tools.
+> **Status: early.** You cannot ask your notes a question yet. The first task is a set of test questions and scores for existing tools.
+
+## Try it on the samples
+
+With Python 3.11 or newer (the one that ships with macOS is older), run this in a clone of this repo:
+
+```sh
+python3 -m braaaain samples/settings.toml
+```
+
+It scores plain keyword search on made-up notes and questions and prints a table. It needs no account, payment, install or model download. It also says why it refuses three of the questions: they are there to show that check.
+
+## Score your own notes
+
+Copy `samples/settings.toml` to a folder outside this repo and outside your notes, and change it. Paths are relative to that file.
+
+```toml
+notes = ["/path/to/your/notes"]      # one or more folders; the tool only reads them
+questions = "questions.jsonl"        # one question per line
+output = "results"                   # the score table and a details file go here
+methods = ["keyword", "qmd", "agent"]
+
+[agent]
+model = "claude-sonnet-5-6"
+effort = "medium"
+passes = 1
+cap_usd = 25                         # for this run
+# add_to = "results/details-<date>.jsonl"   # add these passes to a saved run
+```
+
+- The questions have the same fields as `samples/questions.jsonl`. The tool refuses a question until `answer_checked` and `approved` are true.
+- **qmd** needs [qmd](https://github.com/tobi/qmd). Its first use downloads about 2 GB of models. The tool keeps its own index, named `braaaain`.
+- **agent** costs money and sends text of your notes to Anthropic. It needs `pip install "anthropic>=2,<3"` and `ANTHROPIC_API_KEY`. It shows a cost estimate and waits for a yes. Another model also needs its prices in `[agent.prices]`: `input`, `cache_write`, `cache_read` and `output`, in dollars per million tokens.
+- A method that is not installed shows "not run". The details file has the `id` of each question, so keep the output folder private.
 
 ## Why the name
 
@@ -23,7 +56,7 @@ Existing tools get scored first, on the same questions. A part is built here onl
 
 ## The tool and your notes are separate
 
-This is the plan; none of it works yet.
+This is the plan for Braaaain. So far there is only the scoring tool.
 
 - Braaaain will be only the tool. It will ship with no knowledge base.
 - A knowledge base is just a folder of files, for example an Obsidian vault. You will point Braaaain at one or more of these folders with a setting; no folder will be hard-coded.

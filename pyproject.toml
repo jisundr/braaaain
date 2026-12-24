@@ -1,0 +1,12 @@
+[project]
+name = "braaaain"
+version = "0.1.0"
+description = "Scores search methods on a folder of notes."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+agent = ["anthropic>=2,<3"]
+
+[tool.setuptools]
+packages = ["braaaain", "braaaain.methods"]
