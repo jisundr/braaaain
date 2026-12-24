@@ -1,11 +1,22 @@
 """The sections of the notes, in an SQLite file that is only a copy of them."""
 
+import contextlib
 import datetime
+import fcntl
+import hashlib
+import os
 import re
 import sqlite3
+import stat
+import sys
 from pathlib import Path
 
-from braaaain.sections import front_matter_end, headings
+from braaaain.sections import front_matter_end, headings, split
+
+# Change it when the tables, or what goes in them, change: the index is made again.
+VERSION = 2
+# The rows of note number N in `sections` are from N << SHIFT on.
+SHIFT = 20
 
 
 def property_of(lines, name):
@@ -36,7 +47,10 @@ def is_date(text):
 
 
 def date_of(file, lines):
-    """Return (the date of a note, where it is from)."""
+    """Return (the date of a note, where it is from).
+
+    The date of the last change is None: its day depends on the time zone of a search.
+    """
     # A time can follow the date of a property.
     written = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(?:[T ].*)?", property_of(lines, "date"))
     if written and is_date(written[1]):
@@ -44,8 +58,7 @@ def date_of(file, lines):
     for found in re.findall(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)", file.name):
         if is_date(found):
             return found, "file name"
-    # The local day.
-    return datetime.date.fromtimestamp(file.stat().st_mtime).isoformat(), "file change"
+    return None, "file change"
 
 
 def sections(lines, marks):
@@ -64,31 +77,165 @@ def sections(lines, marks):
         yield start, path, "\n".join(lines[start - 1 : end - 1]).rstrip()
 
 
-def build(folder, note_folders, notes):
-    """Fill the index with the notes, as read now, and return it open."""
-    folder.mkdir(parents=True, exist_ok=True)
-    database = sqlite3.connect(folder / "index.sqlite", isolation_level=None)
-    # One transaction: a search sees the old index or the new one, never a part.
+def note_files(folder, skip=()):
+    """Each note in the folder as (path, status). Hidden folders and links are not.
+
+    No note in a folder of `skip` is listed.
+    """
+    # By the folder on disk, not its spelling: macOS ignores the letter case.
+    skipped = {(found.st_dev, found.st_ino) for found in map(os.stat, skip)}
+
+    def is_skipped(path):
+        found = os.stat(path)
+        return (found.st_dev, found.st_ino) in skipped
+
+    def say(error):
+        print(f"cannot read: {error.filename}: {error.strerror}", file=sys.stderr)
+
+    if skipped and any(map(is_skipped, folder.parents)):
+        return
+    for above, folders, names in os.walk(folder, onerror=say):
+        if skipped and is_skipped(above):
+            folders.clear()
+            continue
+        folders[:] = [name for name in folders if not name.startswith(".")]
+        for name in names:
+            if name.startswith(".") or not name.endswith(".md"):
+                continue
+            path = Path(above, name)
+            try:
+                found = path.lstat()
+            except FileNotFoundError:  # Deleted after it was listed.
+                continue
+            if stat.S_ISREG(found.st_mode):
+                yield path, found
+
+
+def rows_of(folder, path, found):
+    """The rows of one note in `sections`, with no row number."""
+    file = Path(folder, path)
+    lines = split(file.read_text(encoding="utf-8-sig", errors="replace"))
+    marks = headings(lines)
+    title = title_of(Path(path).with_suffix("").as_posix(), lines, marks)
+    note = (*date_of(file, lines), found.st_mtime_ns // 10**9, folder, path)
+    return [
+        (title, heading_path, text, *note, line)
+        for line, heading_path, text in sections(lines, marks)
+    ]
+
+
+def update(database, note_folders, skip):
+    """Read the new and changed notes, and return True when the index changed."""
+    known = {
+        (folder, path): (number, state)
+        for number, folder, path, state in database.execute("SELECT * FROM notes")
+    }
+    changed = []  # The (folder, path, state, rows) of each note that was read.
+    for home in note_folders:
+        for file, found in note_files(home, skip):
+            key = str(home), file.relative_to(home).as_posix()
+            # A sync can keep the size and the time of a change, not all of these.
+            state = f"{found.st_size} {found.st_mtime_ns} {found.st_ctime_ns} {found.st_ino}"
+            if key in known and known[key][1] == state:
+                del known[key]
+                continue
+            try:
+                changed.append((*key, state, rows_of(*key, found)))
+            except OSError as error:  # Not in the index, so the next search tries too.
+                print(f"cannot read the note: {file}: {error.strerror}", file=sys.stderr)
+    # What is left in `known` is gone, or has an old text.
+    if not known and not changed:
+        return False
+    # One transaction: after a stop, all of the update is there or none of it.
     database.execute("BEGIN IMMEDIATE")
-    database.execute("DROP TABLE IF EXISTS sections")
+    for number, _ in known.values():
+        database.execute(
+            "DELETE FROM sections WHERE rowid >= ? AND rowid < ?",
+            (number << SHIFT, (number + 1) << SHIFT),
+        )
+        database.execute("DELETE FROM notes WHERE number = ?", (number,))
+    for folder, path, state, rows in changed:
+        number = database.execute(
+            "INSERT INTO notes (folder, path, state) VALUES (?, ?, ?)",
+            (folder, path, state),
+        ).lastrowid
+        database.executemany(
+            "INSERT INTO sections (rowid, title, heading_path, text, date, date_from,"
+            " changed, folder, path, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ((row_number, *row) for row_number, row in enumerate(rows, number << SHIFT)),
+        )
+    database.execute("COMMIT")
+    return True
+
+
+def create(database):
+    database.execute(f"PRAGMA user_version = {int(VERSION)}")
+    database.execute(
+        "CREATE TABLE notes"
+        " (number INTEGER PRIMARY KEY, folder TEXT, path TEXT, state TEXT)"
+    )
     database.execute(
         "CREATE VIRTUAL TABLE sections USING fts5"
         "(title, heading_path, text, date UNINDEXED, date_from UNINDEXED,"
-        " folder UNINDEXED, path UNINDEXED, line UNINDEXED,"
+        " changed UNINDEXED, folder UNINDEXED, path UNINDEXED, line UNINDEXED,"
         " tokenize='porter unicode61')"
     )
-    for file, (name, lines) in notes.items():
-        file = Path(file)
-        home = next(f for f in note_folders if file.is_relative_to(f))
-        marks = headings(lines)
-        title = title_of(name, lines, marks)
-        note = (*date_of(file, lines), str(home), file.relative_to(home).as_posix())
-        database.executemany(
-            "INSERT INTO sections VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                (title, heading_path, text, *note, line)
-                for line, heading_path, text in sections(lines, marks)
-            ),
-        )
-    database.execute("COMMIT")
-    return database
+
+
+def checksum(file):
+    with file.open("rb") as content:
+        return hashlib.file_digest(content, "sha256").hexdigest()
+
+
+def is_sound(file, stamp):
+    """True when the file is as the last update left it, in this version.
+
+    SQLite does not notice all damage: some gives fewer or other results.
+    """
+    try:
+        if checksum(file) != stamp.read_text(encoding="ascii", errors="replace"):
+            return False
+    except FileNotFoundError:
+        return False
+    with contextlib.closing(sqlite3.connect(file)) as database:
+        return database.execute("PRAGMA user_version").fetchone()[0] == VERSION
+
+
+def journal(file):
+    return file.with_name(file.name + "-journal")
+
+
+def refresh(folder, note_folders, skip):
+    """Bring the index file up to date, or make it again, and return its path."""
+    file, stamp = folder / "index.sqlite", folder / "index.sha256"
+    sound = is_sound(file, stamp)
+    target = file if sound else folder / "index.new"
+    if not sound:
+        target.unlink(missing_ok=True)
+        journal(target).unlink(missing_ok=True)
+    with contextlib.closing(sqlite3.connect(target, isolation_level=None)) as database:
+        if not sound:
+            create(database)
+        changed = update(database, note_folders, skip)
+    if not sound:
+        # A journal of the old file must not be played into the new one.
+        journal(file).unlink(missing_ok=True)
+        os.replace(target, file)
+    if changed or not sound:
+        # A stop before this line makes the next search build the index again.
+        new = folder / "index.sha256.new"
+        new.write_text(checksum(file), encoding="ascii")
+        os.replace(new, stamp)
+    return file
+
+
+@contextlib.contextmanager
+def current(folder, note_folders, skip=()):
+    """The index of the notes as they are now, open for one search."""
+    folder.mkdir(parents=True, exist_ok=True)
+    # One search at a time. The system frees the lock when a process dies.
+    with (folder / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        file = refresh(folder, note_folders, skip)
+        with contextlib.closing(sqlite3.connect(file)) as database:
+            yield database

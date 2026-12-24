@@ -38,13 +38,10 @@ def read_notes(folders):
     """Map each Markdown file to (its path in the notes folder, its lines)."""
     notes = {}
     for folder in folders:
-        for path in sorted(folder.rglob("*.md")):
+        for path, _ in sorted(index.note_files(folder)):
             name = path.relative_to(folder)
-            hidden = any(part.startswith(".") for part in name.parts)
-            inside = path.resolve().is_relative_to(folder.resolve())
-            if path.is_file() and not path.is_symlink() and inside and not hidden:
-                lines = split(path.read_text(encoding="utf-8-sig", errors="replace"))
-                notes[str(path)] = (name.with_suffix("").as_posix(), lines)
+            lines = split(path.read_text(encoding="utf-8-sig", errors="replace"))
+            notes[str(path)] = (name.with_suffix("").as_posix(), lines)
     return notes
 
 
@@ -116,10 +113,9 @@ def score_agent(config, folders, notes, scored, test, saved):
 
 
 def search(settings_file, question, as_json):
-    folders, index_folder = settings.load_search(settings_file)
-    database = index.build(index_folder, folders, read_notes(folders))
-    results = keywords.search(database, question)
-    database.close()
+    folders, index_folder, skip = settings.load_search(settings_file)
+    with index.current(index_folder, folders, skip) as database:
+        results = keywords.search(database, question)
     show = output.as_json if as_json else output.as_text
     print(show(results), end="")
 

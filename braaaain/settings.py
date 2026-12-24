@@ -77,12 +77,14 @@ def check_output(folder):
 
 
 def load_search(path):
-    """Return (the notes folders, the index folder) of a search."""
+    """Return (the notes folders, the index folder, the folders to skip) of a search."""
     values = tomllib.loads(path.read_text(encoding="utf-8"))
     base = path.parent
     notes = [(base / folder).resolve() for folder in values["notes"]]
-    chosen = values.get("search", {}).get("folder")
-    return notes, base / chosen if chosen else Path.home() / ".cache" / "braaaain"
+    table = values.get("search", {})
+    chosen = table.get("folder")
+    index_folder = base / chosen if chosen else Path.home() / ".cache" / "braaaain"
+    return notes, index_folder, [base / folder for folder in table.get("skip", [])]
 
 
 def load(path):

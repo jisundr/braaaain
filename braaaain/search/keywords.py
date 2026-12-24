@@ -13,7 +13,11 @@ def search(database, question, limit=5):
     cursor = database.cursor()
     cursor.row_factory = sqlite3.Row
     rows = cursor.execute(
-        "SELECT * FROM sections WHERE sections MATCH ? ORDER BY rank, rowid LIMIT ?",
+        "SELECT title, heading_path, text, date_from, folder, path, line,"
+        " coalesce(date, date(changed, 'unixepoch', 'localtime')) AS date"
+        " FROM sections WHERE sections MATCH ?"
+        # Not by rowid: an updated index must order equal sections as a new one does.
+        " ORDER BY rank, folder, path, line LIMIT ?",
         (" OR ".join(f'"{word}"' for word in words), limit),
     )
     return [dict(row) for row in rows]
