@@ -203,6 +203,18 @@ class SameSearchTest(SearchScoringTest):
                 folders.update(place["folder"] for place in found)
         self.assertEqual(folders, {1, 2})
 
+    def test_a_skipped_folder_is_not_in_the_score_of_step_1(self):
+        (self.notes / "old").mkdir()
+        (self.notes / "old" / "basil.md").write_text("Water the basil.\n", encoding="utf-8")
+        for skip, found in (([], True), (["notes/old"], False)):
+            with self.subTest(skip=skip):
+                self.write_settings("keyword", "search-1")
+                with self.settings.open("a", encoding="utf-8") as file:
+                    file.write(f"skip = {json.dumps(skip)}\n")
+                _, _, details = self.score()
+                notes = {p["note"] for line in details["search-1"] for p in line["places"]}
+                self.assertEqual("old/basil.md" in notes, found)
+
     def test_an_unsafe_index_folder_stops_before_any_search(self):
         self.write_settings("keyword", "search-1", index="notes/index")
         before = checksums(self.base)

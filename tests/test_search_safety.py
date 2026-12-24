@@ -89,7 +89,7 @@ class SearchSafetyTest(IndexTest):
         run = self.run_tool(**variables)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn(SPARE_KEY, run.stdout)
-        self.assertEqual(run.stderr, "")
+        self.assertRegex(run.stderr, r"\A(indexing \d+ notes?\n)?\Z")
 
     def assert_stops(self, *reasons, **variables):
         """The search gives 1 error with the reasons, no result, and writes nothing."""
@@ -125,6 +125,28 @@ class NotesFolderTest(SearchSafetyTest):
             with self.subTest(str(place).replace(str(self.base), "")):
                 self.write_settings("notes", "second", index=place)
                 self.assert_stops("index", "notes folder")
+
+    def test_a_path_through_the_notes_makes_no_folder_there(self):
+        before = snapshot(self.notes)
+        self.write_settings("notes", index="notes/new/../../index")
+        self.assertIn(SPARE_KEY, self.run_tool().stdout)
+        self.assertEqual(snapshot(self.notes), before)
+        self.assertTrue((self.samples / "index").is_dir())
+
+    def test_a_notes_folder_that_is_there_twice_stops(self):
+        (self.notes / "deep").mkdir()
+        (self.samples / "link").symlink_to(self.notes)
+        for folder in ("notes", "notes/deep", "link", "notes/../notes"):
+            with self.subTest(folder):
+                self.write_settings("notes", folder)
+                self.assert_stops("notes folder", "twice")
+
+    def test_an_unknown_name_in_the_search_settings_stops(self):
+        self.write_settings("notes")
+        text = self.settings.read_text(encoding="utf-8")
+        # A typing error must not make a folder searchable.
+        self.settings.write_text(text + 'skipped = ["notes"]\n', encoding="utf-8")
+        self.assert_stops("skipped", "folder, skip")
 
     def test_a_link_as_the_notes_folder_stops(self):
         (self.samples / "link").symlink_to(self.notes)
@@ -262,7 +284,7 @@ class NoNotesTest(SearchSafetyTest):
         run = self.run_tool("zzqxv", "--json")
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(json.loads(run.stdout), [])
-        self.assertEqual(run.stderr, "")
+        self.assertEqual(run.stderr, "indexing 3 notes\n")
 
 
 if __name__ == "__main__":

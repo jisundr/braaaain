@@ -292,6 +292,11 @@ class FoldersTest(IndexTest):
                 self.write_settings("notes", skip=[spelling])
                 self.assertEqual(self.paths("kumquat"), self.kept)
 
+    def test_a_notes_folder_inside_a_skipped_folder_is_skipped(self):
+        self.write_settings("notes/archive/deep", "more", skip=["notes/archive"])
+        (self.samples / "more").mkdir()
+        self.assertEqual(self.results("kumquat"), [])
+
     def test_2_settings_with_1_index_folder_find_their_own_notes(self):
         more = self.samples / "more"
         more.mkdir()
@@ -323,6 +328,56 @@ class UnreadableTest(IndexTest):
         results, messages = self.finish(self.start("kumquat"))
         self.assertEqual([result["path"] for result in results], ["locked.md"])
         self.assertNotIn("locked.md", messages)
+
+
+class UnreadableFolderTest(IndexTest):
+    def test_a_folder_that_cannot_be_read_is_named_and_the_others_are_searched(self):
+        self.add_note("locked/deep/fruit.md", "A kumquat.\n")
+        self.add_note("locked/more.md", "A kumquat.\n")
+        self.add_note("open.md", "A kumquat.\n")
+        locked = self.notes / "locked"
+        self.addCleanup(locked.chmod, 0o700)
+        # With 0o444 the names in the folder can be read, but not the files.
+        for mode in (0, 0o444):
+            for skip in (None, ["more"]):
+                with self.subTest(oct(mode), skip=skip):
+                    (self.samples / "more").mkdir(exist_ok=True)
+                    self.write_settings("notes", skip=skip)
+                    locked.chmod(mode)
+                    results, messages = self.finish(self.start("kumquat"))
+                    self.assertEqual([r["path"] for r in results], ["open.md"])
+                    self.assertIn("locked", messages)
+                    locked.chmod(0o700)
+                    self.assertEqual(len(self.results("kumquat")), 3)
+
+
+class MessageTest(IndexTest):
+    """The tool says that it is indexing, in 1 line that is not in the results."""
+
+    def messages(self):
+        return self.finish(self.start("jar"))[1].splitlines()
+
+    def test_indexing_is_shown_only_when_notes_are_read(self):
+        [message] = self.messages()
+        self.assertIn("indexing 3 notes", message)
+        self.assertEqual(self.messages(), [])
+        self.add_note("fruit.md", "A kumquat.\n")
+        [message] = self.messages()
+        self.assertIn("indexing 1 note", message)
+
+    def test_an_index_that_is_made_again_is_shown(self):
+        self.messages()
+        self.index_file().write_bytes(b"not an index")
+        [message] = self.messages()
+        self.assertIn("again", message)
+        self.assertIn("indexing 3 notes", message)
+
+
+class PrivateTest(IndexTest):
+    def test_only_the_user_can_open_the_index_folder(self):
+        # The index has the whole text of the notes.
+        self.results("jar")
+        self.assertEqual((self.base / "index").stat().st_mode & 0o777, 0o700)
 
 
 class DamageTest(IndexTest):

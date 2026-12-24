@@ -196,6 +196,30 @@ class SearchTest(unittest.TestCase):
         project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertIn("braaaain.search", project["tool"]["setuptools"]["packages"])
 
+    def test_a_word_in_the_title_or_a_heading_counts_more_than_in_the_text(self):
+        # Equal in all but the place of the word; by path alone, the text is first.
+        self.add_note("a.md", "---\ntitle: Plum\n---\nThe kumquat is ripe.\n")
+        self.add_note("b.md", "---\ntitle: Kumquat\n---\nThe plum is ripe.\n")
+        self.assertRegex(self.search("kumquat"), r"(?ms)\Ab\.md:4$.*^a\.md:4$")
+
+    def test_an_accent_as_a_character_of_its_own_is_the_same_word(self):
+        self.add_note("trip.md", "The r\u00e9sum\u00e9 is in the drawer.\n")
+        for word in ("r\u00e9sum\u00e9", "re\u0301sume\u0301"):
+            with self.subTest(ascii(word)):
+                self.assertIn("in the drawer", self.search(word))
+
+    def test_a_wrong_command_line_shows_both_commands(self):
+        run = subprocess.run(
+            [sys.executable, "-m", "braaaain", "search"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("braaaain <settings file>", run.stderr)
+        self.assertIn('braaaain search <settings file> "<question>"', run.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
