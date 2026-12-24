@@ -241,6 +241,32 @@ class SafetyTest(unittest.TestCase):
                     settings = self.write_settings(output=str(output), **inputs)
                     self.assert_stops(settings, "repo")
 
+    def test_real_scores_into_another_copy_of_this_repo_stop(self):
+        copy = self.base / "copy"
+        shutil.copytree(self.repo, copy)
+        for output in (copy, copy / "new" / "results"):
+            self.assert_stops(self.write_settings(output=str(output)), "repo")
+
+    # Settings that would give a wrong or a lost score
+
+    def test_an_unknown_method_stops(self):
+        for methods in (["grep"], ["keyword", "Qmd"], []):
+            self.assert_stops(self.write_settings(methods=methods), "method")
+
+    def test_a_notes_folder_inside_another_stops(self):
+        (self.notes / "deep").mkdir()
+        for notes in (["notes", "notes/deep"], ["notes/deep", "notes"], ["notes", "notes"]):
+            self.assert_stops(self.write_settings(notes=notes), "notes folder")
+
+    def test_a_missing_notes_folder_stops(self):
+        for notes in (["gone"], ["notes", "gone"], ["gone", "notes"]):
+            self.assert_stops(self.write_settings(notes=notes), "not found")
+
+    def test_an_output_that_cannot_be_written_stops_before_the_search(self):
+        (self.work / "file").write_text("x", encoding="utf-8")
+        for output in ("file", "file/results"):
+            self.assert_stops(self.write_settings(output=output), "output")
+
     def test_sample_scores_into_this_repo_run(self):
         settings = self.write_settings(
             "sample-run.toml", folder=self.repo / "samples", output="../results"

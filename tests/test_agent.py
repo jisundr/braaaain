@@ -24,6 +24,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 STAND_IN = ROOT / "tests" / "fixtures" / "anthropic.py"
@@ -116,6 +117,14 @@ def results_in(call):
                 content = "\n".join(part["text"] for part in content)
             found.append((bool(block.get("is_error")), content))
     return found
+
+
+def toml(dumps):
+    def write(value, **options):
+        text = dumps(value, **options)
+        return {"NaN": "nan", "Infinity": "inf"}.get(text, text)
+
+    return write
 
 
 class AgentTest(unittest.TestCase):
@@ -575,6 +584,35 @@ class CapTest(AgentTest):
                 waited = [json.loads(line) for line in waits.read_text().splitlines()]
                 self.assertEqual(len(waited), 1 if busy else 0)
                 self.assertTrue(all(seconds >= 30 for seconds in waited))
+
+    def test_the_wait_is_not_in_the_time_per_search(self):
+        self.assert_score(FOUND, ([{"raise": "RateLimitError"}], finds(HERBS)))
+        self.assertLess(float(self.row()["Time per search"].removesuffix(" s")), 30)
+
+    def test_a_pattern_that_breaks_or_hangs_grep_does_not_stop_the_run(self):
+        self.write_notes(self.notes, {"long.md": "a" * 60 + "!\n"})
+        for pattern in ("a{99999999999999999999}", "(" * 5000 + ")" * 5000, "(a+)+$"):
+            with self.subTest(pattern[:30]):
+                bad = {"tools": [["grep", {"pattern": pattern}]]}
+                calls = self.assert_score(FOUND, [bad, *finds(HERBS)])
+                self.assertTrue(results_in(calls[1])[0][0], "not an error for the model")
+
+    def test_a_crash_of_the_agent_keeps_the_other_scores(self):
+        run, _ = self.run_tool({question()["question"]: [{"raise": "KeyError"}]}, question())
+        self.assert_incomplete()
+        self.assertIn("KeyError", run.stderr)
+
+    def test_a_cap_that_is_no_limit_stops_before_the_run(self):
+        item = question()
+        for cap in (float("nan"), float("inf"), 0, -1, "ten", True):
+            with self.subTest(cap=cap):
+                # JSON writes NaN and Infinity, TOML reads nan and inf.
+                with mock.patch.object(json, "dumps", toml(json.dumps)):
+                    run, calls = self.start_tool({}, item, agent={"cap_usd": cap})
+                self.assertEqual((calls, run.stdout), ([], ""))
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("cap_usd", run.stderr)
+                self.assertNotIn("Traceback", run.stderr)
 
     def test_a_call_has_room_for_thinking_and_the_answer(self):
         # The model's thinking counts too, and a cut-off answer is a failed search.

@@ -269,6 +269,13 @@ class SectionRulesTest(ToolTest):
         before = ("code.md", line_of("code.md", "Text before the first heading."))
         self.assert_found(True, section("code", ""), before)
 
+    def test_rule_2_a_code_block_can_start_on_a_list_line(self):
+        for mark, end in (("- ", "  "), ("1. ", "   "), ("10. ", "    "), ("- ", ""), ("* 2) ", "  ")):
+            note = f"# First\n\n{mark}```sh\n# no heading\n{end}```\n\n# Second\n\nText.\n"
+            (self.notes / "list.md").write_text(note, encoding="utf-8")
+            self.assert_found(True, section("list", "First"), ("list.md", 4))
+            self.assert_found(True, section("list", "Second"), ("list.md", 9))
+
     def test_only_a_line_break_starts_a_new_line(self):
         # Other tools, qmd too, count lines by the line break only.
         note = "One\u2028line\x0cwith\x85odd marks.\n\n# First\n\nText.\n\n# Second\n\nText.\n"
@@ -389,6 +396,21 @@ class QuestionChecksTest(ToolTest):
     def test_a_question_with_an_unchecked_answer_is_refused(self):
         self.assert_refused("checked", answer_checked=False)
         self.assert_refused("checked", answer_checked=None)
+
+    def test_a_question_with_no_text_is_refused(self):
+        for text in (None, "", "  ", 5):
+            self.assert_refused("question", question=text)
+        self.assert_refused("context", context=5)
+
+    def test_a_question_with_an_id_that_is_not_unique_is_refused(self):
+        place = ("herbs.md", line_of("herbs.md", "Text under Soil."))
+        ready = [question(name, expected=[section("herbs", "Soil")]) for name in ("a", "b", "a")]
+        run, texts = self.run_tool([place], *ready)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(len(texts), 1)
+        self.assertEqual(run.stderr.count("refused a: "), 2)
+        run, _ = self.run_tool([place], *ready[:2], question(None))
+        self.assertIn("refused None: ", run.stderr)
 
     def test_a_question_with_no_expected_section_is_refused(self):
         self.assert_refused("expected", expected=[])

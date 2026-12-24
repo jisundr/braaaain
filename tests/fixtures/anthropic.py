@@ -35,9 +35,13 @@ def sleep(seconds):
     """Log a wait of the tool, and do not wait."""
     with open(FOLDER / "waits.jsonl", "a", encoding="utf-8") as log:
         log.write(json.dumps(seconds) + "\n")
+    slept.append(seconds)
 
 
+slept = []
+clock = time.perf_counter
 time.sleep = sleep
+time.perf_counter = lambda: clock() + sum(slept)
 
 
 class AnthropicError(Exception):

@@ -169,6 +169,20 @@ class SeveralPassesTest(PassesTest):
 class AddedPassesTest(PassesTest):
     """Choice C4: later passes join the saved run, when the test is the same."""
 
+    def test_finished_passes_of_an_incomplete_run_are_kept(self):
+        item = question()
+        refused = answers(stop_reason="refusal", usage=ONE_DOLLAR)
+        turns = (finds(HERBS), finds(HERBS), refused)
+        self.run_tool({item["question"]: turns}, item, agent={"passes": 3})
+        self.assert_incomplete()
+        self.assertEqual({line[2] for line in self.details()}, {1, 2})
+        saved = self.keep()
+        self.run_tool({item["question"]: finds(HERBS)}, item, agent={"add_to": saved})
+        self.assertEqual(self.label(), "Grep agent, 3 passes")
+        self.assertEqual({line[2] for line in self.details()}, {1, 2, 3})
+        # The 2 failed tries of the third pass were paid too.
+        self.assertAlmostEqual(self.cost(), 2)
+
     def save_1_pass(self, turns=None, item=None):
         """Save a run of 1 pass. Return the value of `add_to` for it."""
         item = item or question()
