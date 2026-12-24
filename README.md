@@ -19,7 +19,7 @@ The four a's are the plan:
 
 ## How it will be built
 
-Existing tools get scored first, on the same questions. A part is built here only to be compared with them, and the scores will be published either way.
+Existing tools get scored first, on the same questions. A part is built here only to be compared with them. Scores on real notes stay private, unless the owner of the notes chooses to publish the totals table.
 
 ## The tool and your notes are separate
 
