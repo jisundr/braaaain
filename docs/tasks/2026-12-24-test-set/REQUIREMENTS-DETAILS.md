@@ -17,8 +17,10 @@ A JSONL file, one question per line. Other fields have no effect on the score.
 | `in_notes` | false when the notes do not answer it. |
 | `expected` | A list of `note` (path in the notes folder, `.md` optional), `heading` (no `#`, or empty) and optional `occurrence` (1 is the first copy). |
 | `answer_checked` | true when the owner confirmed `expected`. |
+| `approved` | true when the owner approved the question for the test. |
 
 The tool refuses a question when:
+- `approved` is false or missing
 - `answer_checked` is false or missing
 - `in_notes` is true and `expected` is empty
 - an expected note or heading is not in the notes
@@ -42,20 +44,23 @@ Made-up numbers:
 | Grep agent, 3 passes | 6.3 of 10 (63%) | 7.0 of 10 (70%) | 6-7 | 7-7 | 40 s | $5 |
 | qmd | not run | not run | - | - | - | - |
 
+With 1 pass, the two lowest-highest columns show "-".
+
 Under the table: the date, qmd version, agent model, counts of scored, refused and no-answer questions, and a fingerprint of the questions and of the notes. Compare two scores only when both fingerprints are the same.
 
 ## Sample cases
-A note with no headings, a note with the same heading twice, a question with `context`, a question with no answer in the notes, and an unchecked question.
+A note with no headings, a note with the same heading twice, a question with `context`, a question with no answer in the notes, an unchecked question, a question with `approved` false and one with no `approved`.
 
 ## Cost and time of the grep agent
 Nothing paid ran. Token counts and times are guesses `(guess)`; the first pass gives real ones.
 
 - One search on Claude Sonnet 5.6: 8 model calls, 27,000 new input tokens, 105,000 cached tokens, 3,200 output tokens, 40 s (guess).
 - Prices per million tokens on 2026-12-24 (Claude pricing page): cache write $2.50, cache read $0.10, output $10. One search: about $0.11.
-- One pass: at most 60 searches (30 questions, 2 versions), about $7 and 40 minutes.
-- One full run, 3 passes: at most 180 searches, **about $20 and 2 hours**. With 4 searches at a time: about 30 minutes.
-- With 3 times the tokens, a full run costs about $60. The $25 cap stops it first.
-- The same tokens cost about $40 on Claude Opus 5.6 and about $1 on Claude Haiku 5.5.
+- The real file: 30 questions, 21 scored. 7 of the 21 have a `context`, so they need 2 searches: **28 searches per pass**.
+- 1 pass: **about $3 and 20 minutes**. This is the first real run. It checks the guess.
+- 3 passes: 84 searches, about $9 and 1 hour. The other 2 passes run only after a new yes from the owner.
+- With 3 times the tokens, 1 pass costs about $9 and 3 passes about $28. The $25 cap stops the run first.
+- The same tokens for 1 pass cost about $6 on Claude Opus 5.6 and about $0.20 on Claude Haiku 5.5.
 
 ## qmd facts
 Read on 2026-12-24 in the README and source of https://github.com/tobi/qmd at v2.9.0. Nobody ran qmd for this task.
