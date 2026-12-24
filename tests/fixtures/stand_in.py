@@ -76,6 +76,7 @@ class Engine:
 
     def vector(self, text):
         assert self.fits(text), "a text is longer than the model reads"
+        text.encode()  # As a real model: only valid text.
         log(text=text)
         Engine.made += 1
         if Engine.made == int(os.environ.get("STAND_IN_STOP", 0)):

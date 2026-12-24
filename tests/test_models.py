@@ -229,6 +229,17 @@ class DownloadTest(StandInTest):
                 self.assertEqual(shown.count(OFF), 1)
                 shutil.rmtree(self.index)
 
+    def test_2_downloads_at_once_take_each_file_once(self):
+        command = [sys.executable, "-S", STAND_IN, "download", self.settings]
+        runs = [
+            subprocess.Popen(
+                command, cwd=ROOT, env=self.environment({}), stdout=subprocess.DEVNULL
+            )
+            for _ in range(3)
+        ]
+        self.assertEqual([run.wait(60) for run in runs], [0] * 3)
+        self.assertEqual(len(self.logged("url")), 2)
+
     def test_a_part_of_a_stopped_download_is_not_used(self):
         self.download()
         [file] = self.index.rglob("network.onnx")

@@ -72,6 +72,16 @@ class RowTest(MeaningTest):
                 file.write_bytes(b"changed")
 
 
+    def test_data_that_cannot_be_written_shows_not_run_and_keeps_the_other_rows(self):
+        self.search("jar")
+        self.add_note("fruit.md", "A kumquat.\n")
+        (self.index / "vectors.sqlite").chmod(0o444)
+        rows, _, messages = self.score()
+        self.assertEqual(list(rows["search-2"].values())[1:], NOT_RUN)
+        self.assertRegex(rows["search-1"]["As asked"], r"^[1-5] of 5 ")
+        self.assertEqual(messages.count(OFF), 1)
+
+
 class NoModelTest(StandInTest):
     """AC13"""
 

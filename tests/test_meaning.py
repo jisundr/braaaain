@@ -7,12 +7,15 @@ another model, a search gives the same as with a new index.
 import random
 import re
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
+import time
 import unittest
+from unittest import mock
 
-from braaaain.search import meaning
+from braaaain.search import index, meaning, vectors
 from braaaain.search.join import join
 from tests.test_models import OFF, ROOT, STAND_IN, THIRSTY, StandInTest
 from tests.test_search import SPARE_KEY, WATERING, checksums
@@ -75,6 +78,18 @@ class FindTest(MeaningTest):
     def test_a_question_with_no_word_gives_nothing(self):
         for question in ("", "?!", " "):
             self.assertEqual(self.search(question)[0], [])
+
+    def test_a_question_with_a_wrong_byte_gives_results(self):
+        self.assertIn("spare-key.md", self.paths("jar \udcff"))
+
+    def test_the_data_of_an_embedded_image_is_not_read(self):
+        image = "data:image/png;base64," + "iVBORw0KGgo/" * 5000 + "=="
+        self.add_note("image.md", f"# Photo\n\n![]({image})\n\nA damson.\n")
+        self.assertEqual(self.paths("plum")[0], "image.md")
+        texts = [text for text in self.logged("text") if "Photo" in text]
+        self.assertEqual(len(texts), 1)
+        self.assertNotIn("iVBOR", texts[0])
+        self.assertIn("A damson.", texts[0])
 
     def test_no_notes_give_no_results(self):
         for file in self.notes.iterdir():
@@ -226,7 +241,64 @@ class CurrentTest(MeaningTest):
         self.assertEqual(len(self.logged("text")), 12)  # Not 9 for each.
 
 
+class StopTest(MeaningTest):
+    def test_ctrl_c_gives_a_short_message(self):
+        for number in range(3000):
+            self.add_note(f"n{number}.md", f"Item{number}.\n")
+        self.log.unlink(missing_ok=True)
+        run = subprocess.Popen(
+            [sys.executable, "-S", STAND_IN, "search", self.settings, "plum"],
+            cwd=ROOT,
+            env=self.environment({}),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        while not self.logged_any() and run.poll() is None:
+            time.sleep(0.01)
+        run.send_signal(signal.SIGINT)
+        output, messages = run.communicate(timeout=60)
+        self.assertEqual((run.returncode, output), (130, ""))
+        self.assertNotIn("Traceback", messages)
+        self.assertIn("stopped", messages)
+
+    def logged_any(self):
+        return self.log.exists() and self.log.stat().st_size > 0
+
+
 class DamageTest(MeaningTest):
+    def test_a_name_that_is_no_text_makes_the_file_again(self):
+        expected = self.search(THIRSTY)[0]
+        right = self.vectors_file().read_bytes()
+        self.assertIn(b"small-a small-a-v1", right)
+        self.vectors_file().write_bytes(right.replace(b"small-a small", b"\xffmall-a small"))
+        results, messages = self.search(THIRSTY)
+        self.assertEqual(results, expected)
+        self.assertIn("damaged", messages)
+
+    def test_a_changed_vector_is_not_used(self):
+        expected = self.search(THIRSTY)[0]
+        with sqlite3.connect(self.vectors_file()) as database:
+            database.execute("UPDATE vectors SET vectors = zeroblob(length(vectors))")
+        database.close()
+        self.assertEqual(self.search(THIRSTY)[0], expected)
+        self.assertEqual(len(self.logged("text")), 10)
+
+    def test_an_old_journal_goes_with_the_file(self):
+        self.search(THIRSTY)
+        journal = self.vectors_file().with_name("vectors.sqlite-journal")
+        journal.write_bytes(b"old")
+        vectors.delete(self.vectors_file())
+        self.assertFalse(journal.exists() or self.vectors_file().exists())
+
+    def test_a_file_that_cannot_be_written_gives_keyword_results(self):
+        self.search(THIRSTY)
+        self.add_note("fruit.md", "A kumquat.\n")
+        self.vectors_file().chmod(0o444)
+        results, messages = self.search("kumquat")
+        self.assertEqual([result["path"] for result in results], ["fruit.md"])
+        self.assertEqual(messages.count(OFF), 1)
+
     def test_a_damaged_file_gives_the_same_as_a_new_one(self):
         for number in range(12):
             self.add_note(f"n{number}.md", f"Item{number} and a stone.\n")
@@ -267,6 +339,40 @@ class ModelTest(MeaningTest):
         self.assertEqual(results[0], first[0])
         self.assertEqual(len(self.logged("text")), 10)
         self.assert_as_new(THIRSTY, "doorway")
+
+
+class MadeWithTest(unittest.TestCase):
+    def test_another_revision_or_way_of_cutting_is_another_file(self):
+        def name(**changes):
+            model = mock.Mock(**{"name": "m", "revision": "1"} | changes)
+            model.name = "m"
+            engine = mock.Mock(model=model)
+            with mock.patch.object(meaning.Meaning, "current", return_value={}):
+                return meaning.Meaning(None, None, engine).made_with
+
+        first = name()
+        self.assertNotEqual(name(revision="2"), first)
+        with mock.patch.object(meaning, "CUT", 99):
+            self.assertNotEqual(name(), first)
+
+    def test_equal_sections_are_ordered_by_place_before_the_limit(self):
+        database = sqlite3.connect(":memory:")
+        self.addCleanup(database.close)
+        index.create(database)
+        for number, path in enumerate(["c", "b", "a"]):
+            row = ("t", "", path, "2026-01-01", "", 0, "", path, 1)
+            database.execute(
+                "INSERT INTO sections (rowid, title, heading_path, text, date, date_from,"
+                " changed, folder, path, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (number, *row),
+            )
+            database.execute("INSERT INTO keys VALUES (?, ?)", (number, bytes([number])))
+        engine = mock.Mock()
+        engine.scores.return_value = [0.5, 0.5, 0.5]
+        found = {bytes([number]): b"" for number in range(3)}
+        with mock.patch.object(meaning.Meaning, "current", return_value=found):
+            step = meaning.Meaning(database, None, engine)
+        self.assertEqual([row["path"] for row in step.search("x", 1)], ["a"])
 
 
 class SeparateTest(unittest.TestCase):

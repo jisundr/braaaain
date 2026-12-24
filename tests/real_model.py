@@ -17,6 +17,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from braaaain.search import models, runner  # noqa: E402
+
 MODELS = Path.home() / ".cache" / "braaaain" / "models"
 THIRSTY = "Which plants get thirsty?"  # No word of it is in the sample notes.
 LADDER = "Where did I put the ladder for painting the wall?"
@@ -84,9 +88,38 @@ def connections(process):
     return looks, seen
 
 
+def check_engine():
+    """The way of use in SPEED.md, written a second time apart from `runner.py`."""
+    import numpy
+
+    model = models.MEANING["snowflake-arctic-embed-s"]
+    engine = runner.load(model, MODELS)
+
+    def expected(text):
+        ids = numpy.array([engine.tokenizer.encode(text).ids])
+        values = {
+            "input_ids": ids,
+            "attention_mask": numpy.ones_like(ids),
+            "token_type_ids": numpy.zeros_like(ids),
+        }
+        row = engine.session.run(None, values)[0][0][0]
+        return row / numpy.sqrt((row * row).sum())
+
+    def same(vector, text):
+        return numpy.allclose(numpy.frombuffer(vector, "f"), expected(text), atol=1e-5)
+
+    before = "Represent this sentence for searching relevant passages: "
+    show("a note is its first token, with length 1", same(engine.vector(THIRSTY), THIRSTY))
+    show("a question has its text in front", same(engine.question(THIRSTY), before + THIRSTY))
+    # Each "stone" is 1 token, and 2 marks are added.
+    fits = [engine.fits("stone " * count) for count in (510, 511, 5000)]
+    show("the engine knows the real length of a text", fits == [True, False, False])
+
+
 def main():
     if not MODELS.is_dir():
         sys.exit("no model: python3 -m braaaain download <settings file>")
+    check_engine()
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder).resolve()
         make_notes(base / "notes")
