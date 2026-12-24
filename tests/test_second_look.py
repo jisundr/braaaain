@@ -54,6 +54,11 @@ class OrderTest(unittest.TestCase):
             second_look.order(engine, "long", rows_of("x", "y"), ["a", "b"])
         engine.score.assert_not_called()
 
+    def test_ctrl_c_is_not_a_fault_of_the_model(self):
+        engine = mock.Mock(**{"score.side_effect": KeyboardInterrupt})
+        with self.assertRaises(KeyboardInterrupt):
+            second_look.order(engine, "q", rows_of("x", "y"), ["a", "b"])
+
     def test_no_sections_need_no_model(self):
         self.assertEqual(second_look.order(None, "q", [], []), [])
 
