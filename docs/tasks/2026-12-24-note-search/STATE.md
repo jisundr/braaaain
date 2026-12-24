@@ -2,7 +2,7 @@
 task: 2026-12-24-note-search
 title: "Note search"
 stage: build
-status: blocked
+status: in-progress
 stages:
   grill: done
   requirements: done   # pending | in-progress | done
@@ -11,7 +11,7 @@ stages:
   gates: pending
   review: pending
 created: 2026-12-24T06:48:58Z
-updated: 2026-12-24T07:26:45Z
+updated: 2026-12-24T07:30:53Z
 ---
 
 # Log
@@ -25,3 +25,4 @@ Newest entry last. One entry per stage run or notable event.
 - 2026-12-24T06:57:17Z [design] DESIGN.md written, with choices in DESIGN-MODELS.md and DESIGN-INDEX.md, and the speed test, stops and cost in DESIGN-PLAN.md. Nothing was installed, downloaded or run. Blocked: waits for the owner's approval of the design.
 - 2026-12-24T07:06:41Z [design] The owner approved the design on 2026-12-24, through the coordinator: "Approve the design", with each recommended choice, and "Yes, run the speed test". The time in the approval line is when it was recorded. Next: S0, by hand.
 - 2026-12-24T07:26:45Z [design] S0 passed: 19 of 20 searches took up to 0.45 s at 10,000 sections and 0.51 s at 30,000. No network connection. No choice changes. Results in DESIGN-PLAN.md and SPEED.md. The build has not started. Blocked: waits for the owner's yes to merge the pull request.
+- 2026-12-24T07:30:53Z [build] Resumed after a block.
