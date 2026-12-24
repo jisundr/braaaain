@@ -121,6 +121,14 @@ class PartsTest(unittest.TestCase):
             words = " ".join(f"w{n}" for n in range(count))
             self.assertEqual(self.parts(words), [f"T\nP\n\n{words}"])
 
+    def test_image_data_with_a_parameter_or_line_breaks_is_left_out(self):
+        line = "iVBORw0KGgo/" * 6
+        for start in ("data:image/png;base64,", "data:image/svg+xml;charset=utf-8;base64,"):
+            for data in (line * 50, "\n".join([line] * 50)):
+                with self.subTest(start, broken="\n" in data):
+                    parts = self.parts(f"One ![]({start}{data}) and two words after.")
+                    self.assertEqual(parts, ["T\nP\n\nOne ![]() and two words after."])
+
     def test_a_part_has_300_words_and_40_are_from_the_part_before(self):
         words = [f"w{n}" for n in range(700)]
         parts = [part.split()[2:] for part in self.parts(" ".join(words))]
