@@ -73,6 +73,15 @@ class RuleTest(unittest.TestCase):
     def test_brackets_that_are_no_link_are_text(self):
         self.check(("[one two] (three four)", False), ("- [ ] one\n- [x] two", False))
 
+    def test_the_data_of_an_embedded_picture_does_not_count(self):
+        picture = f"![](data:image/png;base64,{'iVBORw0KGgo/' * 500}==)"
+        self.check(
+            (picture, False),
+            (f"{picture}\n\nA damson is by the wall.", False),
+            (f"{picture}\n\n{LINKS}", True),
+            (f"{picture}\n\none two [[three four]]", False),
+        )
+
     def test_many_open_brackets_take_no_time(self):
         start = time.monotonic()
         for text in ("[" * 50000, "[a" * 50000, "[a](" * 50000, "[[a" * 50000, "[a](b" * 50000):
