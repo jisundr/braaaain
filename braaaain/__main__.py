@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from braaaain import report, settings
-from braaaain.methods import keyword, qmd
+from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import score
 
@@ -17,7 +17,8 @@ def read_notes(folders):
         for path in sorted(folder.rglob("*.md")):
             name = path.relative_to(folder)
             hidden = any(part.startswith(".") for part in name.parts)
-            if path.is_file() and not path.is_symlink() and not hidden:
+            inside = path.resolve().is_relative_to(folder.resolve())
+            if path.is_file() and not path.is_symlink() and inside and not hidden:
                 lines = path.read_text(encoding="utf-8-sig").splitlines()
                 notes[str(path)] = (name.with_suffix("").as_posix(), lines)
     return notes
@@ -38,10 +39,33 @@ def score_qmd(folders, notes, scored):
         return report.INCOMPLETE, version
 
 
+def score_agent(config, folders, notes, scored):
+    """Return (Scores, "incomplete" or None when not run; the agent model)."""
+    try:
+        import anthropic  # An optional package: only the agent needs it.
+    except ImportError:
+        print("grep agent not run: install the anthropic package", file=sys.stderr)
+        return None, "not run"
+    # With no topic, both versions are the same text and take one search.
+    searches = sum(2 if question.get("context") else 1 for question, _ in scored)
+    if not agent.approved(config, searches):
+        return None, "not run"
+    method = agent.Agent(anthropic, config, folders, notes)
+    try:
+        scores = score(method.search, notes, scored)
+    except agent.Incomplete as error:
+        print(f"grep agent incomplete at ${method.cost:.2f}: {error}", file=sys.stderr)
+        return report.INCOMPLETE, config.model
+    scores.cost = method.cost
+    return scores, config.model
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: python3 -m braaaain <settings file>")
     chosen = settings.load(Path(sys.argv[1]))
+    # A model without prices stops the run before any search.
+    config = agent.config(chosen.agent) if "agent" in chosen.methods else None
     notes = read_notes(chosen.notes)
     text = chosen.questions.read_text(encoding="utf-8")
     questions = [json.loads(line) for line in text.splitlines() if line.strip()]
@@ -66,8 +90,11 @@ def main():
     qmd_version = "not run"
     if "qmd" in chosen.methods:
         results["qmd"], qmd_version = score_qmd(chosen.notes, lines_of, scored)
+    agent_model = "not run"
+    if config:
+        results["agent"], agent_model = score_agent(config, chosen.notes, lines_of, scored)
     counts = (len(scored), refused, no_answer)
-    text = report.table(results, counts, questions, notes, qmd_version)
+    text = report.table(results, counts, questions, notes, qmd_version, agent_model)
     report.save(chosen.output, text, results)
     print(text, end="")
 

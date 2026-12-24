@@ -16,6 +16,7 @@ class Settings:
     questions: Path
     output: Path
     methods: list[str]
+    agent: dict
 
 
 def inside(path, folder):
@@ -66,6 +67,7 @@ def load(path):
         questions=base / values["questions"],
         output=base / values["output"],
         methods=values.get("methods", ["keyword"]),
+        agent=values.get("agent", {}),
     )
     check(settings)
     return settings

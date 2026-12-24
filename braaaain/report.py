@@ -60,10 +60,11 @@ def row(name, scores):
     for version in VERSIONS:
         found = [line["found"] for line in scores.details if line["version"] == version]
         cells.append(f"{sum(found)} of {len(found)} ({sum(found) / len(found):.0%})")
-    return cells + ["-", "-", f"{scores.seconds:.1f} s", "$0"]
+    cost = "$0" if scores.cost is None else f"${scores.cost:.2f}"
+    return cells + ["-", "-", f"{scores.seconds:.1f} s", cost]
 
 
-def table(results, counts, questions, notes, qmd_version):
+def table(results, counts, questions, notes, qmd_version, agent_model):
     """The score table and its footer. `results` maps a method to its Scores or INCOMPLETE."""
     rows = [COLUMNS, ["---"] * len(COLUMNS)]
     rows += [row(name, results.get(method)) for method, name in METHODS.items()]
@@ -72,7 +73,7 @@ def table(results, counts, questions, notes, qmd_version):
     footer = {
         "date": datetime.date.today().isoformat(),
         "qmd version": qmd_version,
-        "agent model": "not run",
+        "agent model": agent_model,
         "scored questions": scored,
         "refused questions": refused,
         "no-answer questions": no_answer,
