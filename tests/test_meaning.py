@@ -261,6 +261,8 @@ class StopTest(MeaningTest):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            # A shell can start the tests with Ctrl-C turned off.
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
         )
         while not self.logged_any() and run.poll() is None:
             time.sleep(0.01)
@@ -391,7 +393,8 @@ class SeparateTest(unittest.TestCase):
         allowed = {"keywords": set(), "join": set(), "vectors": set(), "meaning": {"vectors"}}
         for name, may in allowed.items():
             text = (folder / f"{name}.py").read_text(encoding="utf-8")
-            found = set(re.findall(r"\w+", " ".join(re.findall(r"^\s*(?:from|import) .*", text, re.M))))
+            lines = " ".join(re.findall(r"^\s*(?:from|import) .*", text, re.M))
+            found = set(re.findall(r"\w+", lines))
             self.assertEqual(found & steps, may, name)
 
 
