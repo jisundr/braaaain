@@ -9,3 +9,11 @@ Stages append here.
 - 2026-12-24 [design] The tool runner in the Anthropic Python SDK is beta and keeps the conversation in a message thread by default. Write the loop by hand when each call needs a cost check.
 - 2026-12-24 [design] `/kairyn:build` needs a `testing` and a `security` command in `.kairyn/afk.yml` first. Both must exit 0 on `main` before any test exists.
 - 2026-12-24 [design] The security gate reads tracked files only, not old commits. Give sample files no home folder path or email address, not even a made-up one: the gate fails on both.
+- 2026-12-24 [review] Ban a paid run that saves only at the end, with a test that crashes after the first paid search, because one uncaught error loses all scores (F1, F5).
+- 2026-12-24 [review] Ban heading rules with no test for a code block on a list line, because its `#` comments become headings and later headings are lost (F2).
+- 2026-12-24 [review] Ban a "this repo" check by one path, with a test on a second clone, because worktrees and clones are the same public repo (F3).
+- 2026-12-24 [review] Ban unchecked input, with a test for each wrong field, because a same `id`, an unknown method, nested folders or a `nan` cap gives no error (F4).
+- 2026-12-24 [review] Ban a merge with an open manual check, with the `sessions` gate, because stand-ins do not prove qmd, real model output or made-up samples (F6, F7).
+- 2026-12-24 [review] Ban a file that DESIGN.md does not name, with the `design` gate; name `.gitignore` in the design when a command writes in the repo (F8).
+- 2026-12-24 [review] Ban a model-made regex with no time limit, with a test, because one pattern can hang the run (F9).
+- 2026-12-24 [review] Ban retry waits inside a timed search, with a test, because one busy reply changes the time per search (F10).
