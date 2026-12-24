@@ -47,7 +47,7 @@ class RowTest(MeaningTest):
         self.assertNotIn(OFF, messages)
         self.assertEqual(checksums(self.notes), before)
 
-    def test_its_places_are_the_results_of_the_command(self):
+    def test_its_places_are_the_results_of_the_command_with_no_second_look(self):
         _, lines, _ = self.score()
         found = [line for line in lines if line["method"] == "search-2"]
         self.assertEqual(len(found), 10)
@@ -55,7 +55,7 @@ class RowTest(MeaningTest):
         asked = {item["id"]: item["question"] for item in map(json.loads, text.splitlines())}
         for line in found:
             if line["version"] == "as asked":
-                results, _ = self.search(asked[line["id"]])
+                results, _ = self.search(asked[line["id"]], STAND_IN_FAULT="judge")
                 places = [(result["path"], result["line"]) for result in results]
                 self.assertEqual([(p["note"], p["line"]) for p in line["places"]], places)
 

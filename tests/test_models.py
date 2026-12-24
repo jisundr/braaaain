@@ -26,6 +26,8 @@ from tests.test_search import OFFLINE, ROOT, SPARE_KEY, WATERING, checksums
 
 STAND_IN = ROOT / "tests" / "fixtures" / "stand_in.py"
 OFF = "search by meaning is off"
+SECOND_OFF = "the second look is off"
+FILES = 5  # 2 of the model for search by meaning, and 3 of the one of the second look.
 # Only its meaning is in the notes: no word of it is there.
 THIRSTY = "thirsty"
 
@@ -148,7 +150,7 @@ class AskTest(StandInTest):
 
     def test_after_a_no_it_does_not_ask_again(self):
         shown = self.in_terminal("search", self.settings, "jar", answer="n")
-        self.assertRegex(shown, r"small-a, \d+ MB")
+        self.assertRegex(shown, r"small-a and judge, \d+ MB")
         self.assertIn(OFF, shown)
         self.assertIn(SPARE_KEY, shown)
         self.assertEqual(self.logged("url"), [])
@@ -157,7 +159,7 @@ class AskTest(StandInTest):
         self.assertEqual(self.logged("url"), [])
         # The command downloads after a no.
         self.download()
-        self.assertEqual(len(self.logged("url")), 2)
+        self.assertEqual(len(self.logged("url")), FILES)
         self.assertNotIn(OFF, self.in_terminal("search", self.settings, THIRSTY))
 
     def test_only_a_yes_is_a_yes(self):
@@ -173,7 +175,7 @@ class AskTest(StandInTest):
         self.assertEqual(shown.count("[y/N]"), 1)
         self.assertNotIn(OFF, shown)
         self.assertIn(WATERING, shown)
-        self.assertEqual(len(self.logged("url")), 2)
+        self.assertEqual(len(self.logged("url")), FILES)
         shown = self.in_terminal("search", self.settings, THIRSTY)
         self.assertIn(WATERING, shown)
         self.assertEqual(self.logged("url"), [])
@@ -203,8 +205,14 @@ class DownloadTest(StandInTest):
         self.assertEqual(
             self.logged("url"),
             [
-                f"https://huggingface.co/made-up/small-a/resolve/small-a-v1/{path}"
-                for path in ("onnx/network.onnx", "tokenizer.json")
+                f"https://huggingface.co/made-up/{name}/resolve/{name}-v1/{path}"
+                for name, path in (
+                    ("small-a", "onnx/network.onnx"),
+                    ("small-a", "tokenizer.json"),
+                    ("judge", "onnx/judge.onnx"),
+                    ("judge", "tokenizer.json"),
+                    ("judge", "last/layer.safetensors"),
+                )
             ],
         )
         self.run_tool("download", self.settings)
@@ -238,7 +246,7 @@ class DownloadTest(StandInTest):
             for _ in range(3)
         ]
         self.assertEqual([run.wait(60) for run in runs], [0] * 3)
-        self.assertEqual(len(self.logged("url")), 2)
+        self.assertEqual(len(self.logged("url")), FILES)
 
     def test_a_part_of_a_stopped_download_is_not_used(self):
         self.download()
@@ -258,7 +266,9 @@ class DownloadTest(StandInTest):
                     file.write_bytes(right[:-1] + b"?")
                     results, messages = self.search("jar")
                     self.assertIn(SPARE_KEY, results[0]["text"])
-                    self.assertEqual(messages.count(OFF), 1)
+                    judge = "judge-" in str(file)
+                    self.assertEqual(messages.count(SECOND_OFF if judge else OFF), 1)
+                    self.assertEqual(messages.count(" off"), 1)
                     self.download()
                     self.assertEqual(file.read_bytes(), right)
 
@@ -291,7 +301,7 @@ class SettingsTest(StandInTest):
             self.write_settings(f'model = "{name}"\n', index)
             self.run_tool("download", self.settings)
             self.assertEqual(
-                [name in url for url in self.logged("url")], [True, True], self.logged("url")
+                [name in url for url in self.logged("url")], [True] * 2 + [False] * 3
             )
             self.assertIn("balcony-garden.md", self.paths(THIRSTY))
             [folder] = (self.samples / index / "models").glob("small-*")
@@ -328,7 +338,10 @@ class PackageTest(StandInTest):
         self.assertEqual(list(models.MEANING), ["snowflake-arctic-embed-s"])
         [model] = models.MEANING.values()
         self.assertIn(f"`{model.source}` at `{model.revision}`", text)
-        for file in model.files:
+        second = models.SECOND_LOOK
+        self.assertIn(f"`{second.source}` at `{second.revision}`", text)
+        self.assertEqual((len(second.files), second.before_question), (5, ""))
+        for file in (*model.files, *second.files):
             self.assertIn(f"`{file.path}`: `{file.sha256}`", text)
         self.assertIn(f"the text `{model.before_question}` in front", text)
         self.assertTrue(re.search(r"onnxruntime 1\.28\.0, tokenizers 0\.23\.3", text))

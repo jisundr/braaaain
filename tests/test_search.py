@@ -51,7 +51,7 @@ def checksums(folder):
 
 def without_off(messages):
     """The messages of a search without the one that the search by meaning is off."""
-    return re.sub(r"\Asearch by meaning is off: no package .*\n", "", messages)
+    return re.sub(r"\Asearch by meaning is off(, and the second look too)?: no package .*\n", "", messages)
 
 
 def sqlite_files(folder):

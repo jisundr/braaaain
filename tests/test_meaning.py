@@ -388,9 +388,10 @@ class MadeWithTest(unittest.TestCase):
 class SeparateTest(unittest.TestCase):
     def test_the_steps_do_not_import_each_other(self):
         """C9: a step can be dropped alone."""
-        steps = {"keywords", "meaning", "vectors", "join", "steps"}
+        steps = {"keywords", "meaning", "vectors", "join", "steps", "second_look"}
         folder = ROOT / "braaaain" / "search"
-        allowed = {"keywords": set(), "join": set(), "vectors": set(), "meaning": {"vectors"}}
+        allowed = {"keywords": set(), "join": set(), "vectors": set(), "second_look": set()}
+        allowed["meaning"] = {"vectors"}
         for name, may in allowed.items():
             text = (folder / f"{name}.py").read_text(encoding="utf-8")
             lines = " ".join(re.findall(r"^\s*(?:from|import) .*", text, re.M))
