@@ -7,13 +7,16 @@ import sys
 from braaaain.search import index, vectors
 
 # Change it when the parts of a section change: all vectors are made again.
-CUT = 1
+CUT = 2
 WORDS = 300  # The words of one part of a long section ...
 OVERLAP = 40  # ... of which so many are from the part before.
 FRONT = 400  # The characters of the title and heading path that go before each part.
 GROUP = 32  # Sections per save.
 # The data of an image in a note: it is no text, and can be thousands of parts.
-IMAGE = re.compile(r"data:[\w.+/-]+;base64,[A-Za-z0-9+/=]+")
+# It can go on over lines: no word has 60 of these characters.
+IMAGE = re.compile(
+    r"data:[\w.+/-]+(?:;[\w.+=-]+)*;base64,[A-Za-z0-9+/=]+(?:\s+[A-Za-z0-9+/=]{60,})*"
+)
 REPORT = 1000  # Sections per line of progress.
 
 
