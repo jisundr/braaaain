@@ -14,6 +14,11 @@ def check(question, notes):
         return "the question is not approved", []
     if question.get("answer_checked") is not True:
         return "the answer is not checked", []
+    text, context = question.get("question"), question.get("context") or ""
+    if not isinstance(text, str) or not text.strip():
+        return "the question has no text", []
+    if not isinstance(context, str):
+        return "the context is not a text", []
     if question.get("in_notes") is False:
         return None, []
     expected = question.get("expected")

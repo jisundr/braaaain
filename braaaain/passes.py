@@ -6,11 +6,22 @@ import sys
 from braaaain.score import Scores, score
 
 
-def run(search, notes, scored, passes):
-    """Score `passes` times. The result counts its passes from 1."""
+def run(search, notes, scored, passes, waited, stop):
+    """Score `passes` times. The result counts its passes from 1.
+
+    On the error `stop`, `error.finished` has the finished passes, or None.
+    """
     details, seconds, searches = [], 0.0, 0
     for number in range(1, passes + 1):
-        one = score(search, notes, scored)
+        try:
+            one = score(search, notes, scored, waited)
+        except stop as error:
+            error.finished = None
+            if searches:
+                error.finished = Scores(
+                    details, seconds / searches, searches=searches, incomplete=True
+                )
+            raise
         details += [{**line, "pass": number} for line in one.details]
         seconds += one.seconds * one.searches
         searches += one.searches
@@ -42,7 +53,7 @@ def join(saved, new):
     details = saved.details + [{**line, "pass": line["pass"] + last} for line in new.details]
     searches = saved.searches + new.searches
     seconds = (saved.seconds * saved.searches + new.seconds * new.searches) / searches
-    return Scores(details, seconds, saved.cost + new.cost, searches)
+    return Scores(details, seconds, saved.cost + new.cost, searches, new.incomplete)
 
 
 def record(scores, test):

@@ -14,6 +14,7 @@ class Scores:
     seconds: float  # the average time of one search
     cost: float | None = None  # Dollars; None for a method that costs nothing.
     searches: int = 0  # how many searches ran
+    incomplete: bool = False  # The method failed later: only finished passes are here.
 
 
 def first_sections(notes, results, count=5):
@@ -50,10 +51,11 @@ def is_found(targets, sections):
     )
 
 
-def score(search, notes, scored):
+def score(search, notes, scored, waited=lambda: 0.0):
     """Search both versions of each question. `scored` is (question, targets).
 
-    With no topic, one search counts for both versions.
+    With no topic, one search counts for both versions. `waited` gives the
+    seconds so far that the method only waited: they are not search time.
     """
     details, times = [], []
     for question, targets in scored:
@@ -63,9 +65,9 @@ def score(search, notes, scored):
         found = {}
         for version, text in zip(VERSIONS, texts):
             if text not in found:
-                start = time.perf_counter()
+                start = time.perf_counter() - waited()
                 results = search(notes, text)
-                times.append(time.perf_counter() - start)
+                times.append(time.perf_counter() - waited() - start)
                 found[text] = is_found(targets, first_sections(notes, results))
             details.append(
                 {"id": question.get("id"), "version": version, "pass": 1, "found": found[text]}

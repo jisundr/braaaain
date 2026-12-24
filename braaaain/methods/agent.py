@@ -5,7 +5,9 @@ It runs our own loop on the Claude API, so the cost is checked before each call.
 
 import hashlib
 import json
+import math
 import re
+import signal
 import sys
 import time
 from dataclasses import dataclass
@@ -22,6 +24,7 @@ TOOL_PROMPT_TOKENS = 300
 # The tokens of one search, a guess, for the estimate before the run.
 GUESS = {"cache_write": 27_000, "cache_read": 105_000, "output": 3_200}
 MAX_MATCHES = 200
+GREP_SECONDS = 5
 MAX_LINE = 500
 MAX_NOTE = 50_000
 
@@ -104,7 +107,16 @@ def config(values):
     if type(passes) is not int or passes < 1:
         sys.exit("stop: passes in [agent] has to be a whole number, 1 or more")
     effort, cap = values.get("effort", "medium"), values.get("cap_usd", CAP_USD)
+    if not is_number(cap) or cap <= 0:
+        sys.exit("stop: cap_usd in [agent] has to be a number of dollars above 0")
+    if not all(is_number(prices[kind]) and prices[kind] >= 0 for kind in PRICES):
+        sys.exit("stop: each price in [agent.prices] has to be a number, 0 or more")
     return Config(model, effort, cap, prices, passes)
+
+
+def is_number(value):
+    """TOML has nan and inf too, and with them the cap would not stop the run."""
+    return type(value) in (int, float) and math.isfinite(value)
 
 
 def approved(config, searches):
@@ -120,6 +132,27 @@ def approved(config, searches):
     return sys.stdin.readline().strip().lower() == "yes"
 
 
+class time_limit:
+    """Raise TimeoutError after some seconds. Windows has no such signal: no limit."""
+
+    def __init__(self, seconds):
+        self.seconds = seconds
+
+    def __enter__(self):
+        if hasattr(signal, "SIGALRM"):
+            self.before = signal.signal(signal.SIGALRM, self.stop)
+            signal.setitimer(signal.ITIMER_REAL, self.seconds)
+
+    def __exit__(self, *error):
+        if hasattr(signal, "SIGALRM"):
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, self.before)
+
+    @staticmethod
+    def stop(*_):
+        raise TimeoutError("this takes too long: use a simpler pattern")
+
+
 class Agent:
     def __init__(self, anthropic, config, folders, notes):
         """`notes` maps a note to its lines. The tools see these and nothing else."""
@@ -129,6 +162,7 @@ class Agent:
         self.config = config
         self.cost = 0.0  # Dollars, by the usage of each response.
         self.unseen = 0.0  # The most that calls with no response can have cost.
+        self.waited = 0.0  # Seconds of waiting before a retry.
         # The model sees `<folder number>/<path in the folder>`. A path from the
         # model is only looked up here, so it never opens a file.
         self.note_of = {
@@ -147,7 +181,9 @@ class Agent:
             except Failed as error:
                 print(f"agent search failed, try {attempt}: {error}", file=sys.stderr)
                 if error.busy and attempt == 1:
+                    start = time.perf_counter()
                     time.sleep(BUSY_WAIT)
+                    self.waited += time.perf_counter() - start
         raise Incomplete("a search failed twice")
 
     def attempt(self, question):
@@ -219,8 +255,10 @@ class Agent:
             value = block.input.get(field)
             if not isinstance(value, str):
                 raise ValueError(f"{field} has to be a text")
-            return {**result, "content": tool(value)}
-        except (ValueError, re.error) as error:
+            with time_limit(GREP_SECONDS):
+                return {**result, "content": tool(value)}
+        # The last 3: a pattern can be too big, too deep or too slow.
+        except (ValueError, re.error, OverflowError, RecursionError, TimeoutError) as error:
             return {**result, "content": str(error), "is_error": True}
 
     def grep(self, pattern):

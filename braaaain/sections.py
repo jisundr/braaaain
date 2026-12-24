@@ -3,7 +3,8 @@
 import re
 
 HEADING = re.compile(r" {0,3}(#{1,6})(?:\s+(.*))?")
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+# A code block can also start on a list line: `- ` or `1. `, then the marks.
+FENCE = re.compile(r" {0,3}((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})(.*)")
 
 
 def split(text):
@@ -24,16 +25,18 @@ def front_matter_end(lines):
 def headings(lines):
     """Each heading as (line number, level, title); 1 is the first line."""
     found = []
-    fence = ""  # The marks that opened the code block we are in.
+    fence, in_list = "", False  # The marks that opened the code block we are in.
     skip = front_matter_end(lines)
     for number, line in enumerate(lines[skip:], skip + 1):
         match = FENCE.fullmatch(line)
         if fence:
             # Only the same mark, at least as long, with no text, ends a block.
-            if match and match[1].startswith(fence) and not match[2].strip():
+            # In a list, that line can have more spaces before it.
+            end = line.strip() if in_list else line.rstrip()
+            if re.fullmatch(rf" {{0,3}}{fence}{fence[0]}*", end):
                 fence = ""
-        elif match and not (match[1][0] == "`" and "`" in match[2]):
-            fence = match[1]
+        elif match and not (match[2][0] == "`" and "`" in match[3]):
+            in_list, fence = bool(match[1]), match[2]
         elif heading := HEADING.fullmatch(line):
             title = re.sub(r"(^|\s)#+\s*$", "", heading[2] or "")
             found.append((number, len(heading[1]), title))

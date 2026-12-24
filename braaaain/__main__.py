@@ -2,6 +2,8 @@
 
 import json
 import sys
+import traceback
+from collections import Counter
 from pathlib import Path
 
 from braaaain import passes, report, settings
@@ -54,10 +56,18 @@ def score_agent(config, folders, notes, scored, test, saved):
         return None, "not run"
     method = agent.Agent(anthropic, config, folders, notes)
     try:
-        scores = passes.run(method.search, notes, scored, config.passes)
-    except agent.Incomplete as error:
+        scores = passes.run(
+            method.search, notes, scored, config.passes, lambda: method.waited, Exception
+        )
+    # Any error: a crash here must not lose the scores and passes that are paid for.
+    except Exception as error:
+        if not isinstance(error, agent.Incomplete):
+            traceback.print_exc()
         print(f"grep agent incomplete at ${method.cost:.2f}: {error}", file=sys.stderr)
-        return report.INCOMPLETE, config.model
+        scores = error.finished
+        if not scores:
+            return report.INCOMPLETE, config.model
+        print("its finished passes are in the details file, for add_to", file=sys.stderr)
     scores.cost = method.cost
     if saved:
         scores = passes.join(saved, scores)
@@ -77,8 +87,12 @@ def main():
 
     lines_of = {note: lines for note, (_, lines) in notes.items()}
     scored, refused, no_answer = [], 0, 0
+    copies = Counter(str(question.get("id")) for question in questions)
     for question in questions:
         reason, targets = check(question, notes)
+        name = question.get("id")
+        if not reason and (not isinstance(name, str) or copies[name] > 1):
+            reason = "the id is missing or not unique"
         if reason:
             refused += 1
             print(f"refused {question.get('id')}: {reason}", file=sys.stderr)

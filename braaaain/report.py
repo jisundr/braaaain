@@ -54,7 +54,7 @@ def row(name, scores):
     """The cells of one method; `scores` is None when it did not run, or INCOMPLETE."""
     if scores is None:
         return [name, "not run", "not run", "-", "-", "-", "-"]
-    if scores == INCOMPLETE:
+    if scores == INCOMPLETE or scores.incomplete:
         return [name, INCOMPLETE, INCOMPLETE, "-", "-", "-", "-"]
     passes = max(line["pass"] for line in scores.details)
     cells, ranges = [f"{name}, {passes} passes" if passes > 1 else name], []
