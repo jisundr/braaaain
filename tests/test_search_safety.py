@@ -25,7 +25,7 @@ import sys
 import unittest
 
 from tests.test_index import IndexTest
-from tests.test_search import OFFLINE, ROOT, SPARE_KEY
+from tests.test_search import OFFLINE, ROOT, SPARE_KEY, without_off
 
 
 def snapshot(folder):
@@ -73,7 +73,7 @@ class SearchSafetyTest(IndexTest):
         env.update(
             HOME=str(home or self.home), PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1"
         )
-        return subprocess.run(
+        run = subprocess.run(
             [sys.executable, "-S", "-c", OFFLINE]
             + ["search", str(self.settings), question, *options],
             cwd=self.repo,
@@ -84,6 +84,8 @@ class SearchSafetyTest(IndexTest):
             encoding="utf-8",
             timeout=60,
         )
+        run.stderr = without_off(run.stderr)
+        return run
 
     def assert_finds(self, **variables):
         run = self.run_tool(**variables)
@@ -146,7 +148,7 @@ class NotesFolderTest(SearchSafetyTest):
         text = self.settings.read_text(encoding="utf-8")
         # A typing error must not make a folder searchable.
         self.settings.write_text(text + 'skipped = ["notes"]\n', encoding="utf-8")
-        self.assert_stops("skipped", "folder, skip")
+        self.assert_stops("skipped", "folder, model, skip")
 
     def test_a_link_as_the_notes_folder_stops(self):
         (self.samples / "link").symlink_to(self.notes)

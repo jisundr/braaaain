@@ -11,6 +11,7 @@ layout belong to T2.
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +47,11 @@ def checksums(folder):
         for file in folder.rglob("*")
         if file.is_file()
     }
+
+
+def without_off(messages):
+    """The messages of a search without the one that the search by meaning is off."""
+    return re.sub(r"\Asearch by meaning is off: no package .*\n", "", messages)
 
 
 def sqlite_files(folder):

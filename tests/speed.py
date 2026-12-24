@@ -5,6 +5,9 @@
     python3 tests/speed.py <settings file>    your notes and the first 20 questions
                                               of your questions file
 
+With the packages and the model in `.cache/braaaain` of the home folder, the made-up
+notes are searched by words and by meaning, else by words only.
+
 This is a check by hand, not a unit test. The time is from the start of the command
 to its end. A search before the 20 brings the index up to date and is not counted.
 It prints numbers only: no question, note or path. The exit code is 1 when it is too
@@ -14,6 +17,7 @@ slow.
 import argparse
 import json
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,8 +35,11 @@ SECTIONS_PER_NOTE = 7
 def make_notes(folder, sections):
     """Write made-up notes, the same ones each time, and return their questions."""
     chance = random.Random(1)
-    parts = ("ba", "co", "di", "fu", "ga", "lo", "mi", "ne", "pu", "ra", "so", "ti")
-    words = ["".join(chance.choices(parts, k=3)) for _ in range(4000)]
+    # Real words: the model reads a made-up word as many short pieces.
+    texts = [ROOT / "README.md", ROOT / "LICENSE", *sorted(ROOT.glob(".harness/**/*.md"))]
+    text_of_repo = " ".join(file.read_text(encoding="utf-8") for file in texts)
+    words = sorted(set(re.findall(r"[a-z]{2,}", text_of_repo.lower())))
+    chance.shuffle(words)
     # As in real text, some words are common and most are rare.
     weights = [1 / place for place in range(1, len(words) + 1)]
 
@@ -60,14 +67,15 @@ def search(settings, question):
     seconds = time.perf_counter() - start
     if run.returncode:
         sys.exit(f"the search failed: {run.stderr}")
-    return seconds
+    return seconds, "is off" not in run.stderr
 
 
 def measure(settings, questions):
     """Print the times, and return True when the search is fast enough."""
-    first = search(settings, questions[0])
+    first, meaning = search(settings, questions[0])
+    print(f"search by {'words and by meaning' if meaning else 'words only'}")
     print(f"first search, with the index update: {first:.2f} s (not counted)")
-    times = sorted(search(settings, question) for question in questions)
+    times = sorted(search(settings, question)[0] for question in questions)
     in_time = sum(seconds <= LIMIT for seconds in times)
     passed = in_time >= IN_TIME
     print(f"middle: {times[len(times) // 2]:.2f} s")
@@ -93,6 +101,10 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder)
         questions = make_notes(base / "notes", chosen.sections)
+        models = Path.home() / ".cache" / "braaaain" / "models"
+        if models.is_dir():
+            (base / "index").mkdir()
+            (base / "index" / "models").symlink_to(models)
         settings = base / "settings.toml"
         settings.write_text(
             'notes = ["notes"]\n[search]\nfolder = "index"\n', encoding="utf-8"
