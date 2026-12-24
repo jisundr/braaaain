@@ -12,7 +12,7 @@ Built by hand on 2026-12-24, not with `/kairyn:build`: at about $3.25 per slice 
 |---|---|---|
 | Common words in step 1 | e5c3263 | 37ad8bc |
 | T6 to T8 | 9cad466 | df0964c |
-| Fixes of the review | fe12ab2 | 6ab18f9 |
+| Fixes of the review | fe12ab2, 543c741 | 6ab18f9, e8f4c48 |
 
 ## Findings
 One fresh session reviewed the change, then checked the fixes again. It found that the fix of F5 did not renew old vectors and missed 2 forms of image data. Both are fixed after that, with a test.
