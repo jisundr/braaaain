@@ -193,6 +193,22 @@ class ResultsTest(QmdTest):
         self.assert_score(FOUND, [*others[:4], right], question())
         self.assert_score(MISSED, [*others, right], question())
 
+    def test_the_recorded_output_of_the_real_qmd_gives_the_score_of_that_run(self):
+        samples = ROOT / "samples"
+        recorded = (ROOT / "tests" / "fixtures" / "qmd-recorded.json").read_text(encoding="utf-8")
+        recorded = recorded.replace("{notes}", str(samples / "notes"))
+        (self.stand_in / "recorded.json").write_text(recorded, encoding="utf-8")
+        lines = (samples / "questions.jsonl").read_text(encoding="utf-8").splitlines()
+        questions = [json.loads(line) for line in lines]
+        stdout, _ = self.run_tool({}, *questions, notes=[samples / "notes"])
+        row = self.row(stdout)
+        self.assertEqual((row["As asked"], row["With topic"]), ("4 of 5 (80%)",) * 2)
+        [details] = (self.base / "out").glob("*.jsonl")
+        details = [json.loads(line) for line in details.read_text(encoding="utf-8").splitlines()]
+        missed = {line["id"] for line in details if line["method"] == "qmd" and not line["found"]}
+        # The real qmd gave the right note, and a line in its other section.
+        self.assertEqual(missed, {"loaf-crust"})
+
     def test_a_note_that_is_gone_keeps_its_place_and_is_wrong(self):
         others = [(f"other-{number}.md", 3) for number in range(4)]
         gone, right = ("gone.md", 1), ("garden.md", HERBS_LINE)

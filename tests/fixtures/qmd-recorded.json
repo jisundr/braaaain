@@ -1,0 +1,140 @@
+{
+ "How often should I water the basil?": [
+  {
+   "score": 1,
+   "file": "{notes}/balcony-garden.md",
+   "line": 7,
+   "title": "Balcony garden",
+   "snippet": "@@ -6,4 @@ (5 before, 11 after)\n\nWater the basil every morning. The rosemary only needs water once a week.\n\n## Soil"
+  },
+  {
+   "score": 0.38,
+   "file": "{notes}/bread.md",
+   "line": 7,
+   "title": "Bread",
+   "snippet": "@@ -6,4 @@ (5 before, 3 after)\n\nFeed the sourdough starter with equal weights of flour and water.\n\n## Oven"
+  },
+  {
+   "score": 0.25,
+   "file": "{notes}/spare-key.md",
+   "line": 3,
+   "title": "spare-key",
+   "snippet": "@@ -2,3 @@ (1 before, 0 after)\n\nThe spare key is in the blue jar by the door.\n"
+  }
+ ],
+ "How do I get a brown crust?": [
+  {
+   "score": 0.99,
+   "file": "{notes}/bread.md",
+   "line": 7,
+   "title": "Bread",
+   "snippet": "@@ -6,4 @@ (5 before, 3 after)\n\nFeed the sourdough starter with equal weights of flour and water.\n\n## Oven"
+  },
+  {
+   "score": 0.38,
+   "file": "{notes}/balcony-garden.md",
+   "line": 19,
+   "title": "Balcony garden",
+   "snippet": "@@ -18,3 @@ (17 before, 0 after)\n\nIn winter, do not feed the pots at all.\n"
+  },
+  {
+   "score": 0.25,
+   "file": "{notes}/spare-key.md",
+   "line": 3,
+   "title": "spare-key",
+   "snippet": "@@ -2,3 @@ (1 before, 0 after)\n\nThe spare key is in the blue jar by the door.\n"
+  }
+ ],
+ "What do I feed it?": [
+  {
+   "score": 0.77,
+   "file": "{notes}/balcony-garden.md",
+   "line": 19,
+   "title": "Balcony garden",
+   "snippet": "@@ -18,3 @@ (17 before, 0 after)\n\nIn winter, do not feed the pots at all.\n"
+  },
+  {
+   "score": 0.41,
+   "file": "{notes}/bread.md",
+   "line": 7,
+   "title": "Bread",
+   "snippet": "@@ -6,4 @@ (5 before, 3 after)\n\nFeed the sourdough starter with equal weights of flour and water.\n\n## Oven"
+  },
+  {
+   "score": 0.25,
+   "file": "{notes}/spare-key.md",
+   "line": 3,
+   "title": "spare-key",
+   "snippet": "@@ -2,3 @@ (1 before, 0 after)\n\nThe spare key is in the blue jar by the door.\n"
+  }
+ ],
+ "What do I feed it? sourdough starter": [
+  {
+   "score": 1,
+   "file": "{notes}/bread.md",
+   "line": 7,
+   "title": "Bread",
+   "snippet": "@@ -6,4 @@ (5 before, 3 after)\n\nFeed the sourdough starter with equal weights of flour and water.\n\n## Oven"
+  },
+  {
+   "score": 0.38,
+   "file": "{notes}/balcony-garden.md",
+   "line": 19,
+   "title": "Balcony garden",
+   "snippet": "@@ -18,3 @@ (17 before, 0 after)\n\nIn winter, do not feed the pots at all.\n"
+  },
+  {
+   "score": 0.25,
+   "file": "{notes}/spare-key.md",
+   "line": 3,
+   "title": "spare-key",
+   "snippet": "@@ -2,3 @@ (1 before, 0 after)\n\nThe spare key is in the blue jar by the door.\n"
+  }
+ ],
+ "Where is the spare key?": [
+  {
+   "score": 1,
+   "file": "{notes}/spare-key.md",
+   "line": 3,
+   "title": "spare-key",
+   "snippet": "@@ -2,3 @@ (1 before, 0 after)\n\nThe spare key is in the blue jar by the door.\n"
+  },
+  {
+   "score": 0.38,
+   "file": "{notes}/bread.md",
+   "line": 7,
+   "title": "Bread",
+   "snippet": "@@ -6,4 @@ (5 before, 3 after)\n\nFeed the sourdough starter with equal weights of flour and water.\n\n## Oven"
+  },
+  {
+   "score": 0.25,
+   "file": "{notes}/balcony-garden.md",
+   "line": 7,
+   "title": "Balcony garden",
+   "snippet": "@@ -6,4 @@ (5 before, 11 after)\n\nWater the basil every morning. The rosemary only needs water once a week.\n\n## Soil"
+  }
+ ],
+ "How often do I feed the basil in summer?": [
+  {
+   "score": 1,
+   "file": "{notes}/balcony-garden.md",
+   "line": 15,
+   "title": "Balcony garden",
+   "snippet": "@@ -14,4 @@ (13 before, 3 after)\n\nIn summer, feed the basil every two weeks.\n\n## Feeding"
+  },
+  {
+   "score": 0.38,
+   "file": "{notes}/bread.md",
+   "line": 7,
+   "title": "Bread",
+   "snippet": "@@ -6,4 @@ (5 before, 3 after)\n\nFeed the sourdough starter with equal weights of flour and water.\n\n## Oven"
+  },
+  {
+   "score": 0.25,
+   "file": "{notes}/spare-key.md",
+   "line": 3,
+   "title": "spare-key",
+   "snippet": "@@ -2,3 @@ (1 before, 0 after)\n\nThe spare key is in the blue jar by the door.\n"
+  }
+ ]
+}

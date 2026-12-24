@@ -1,10 +1,12 @@
 """A stand-in for the `qmd` command, for tests/test_qmd.py. It runs no model.
 
-It follows the qmd v2.9.0 facts in BUILD-FACTS.md, which come from the qmd source:
-nobody recorded a real run. Anything that is not in those facts is an error here.
+It follows the qmd v2.9.0 facts in BUILD-FACTS.md. Anything that is not in those
+facts is an error here. `qmd-recorded.json` has the output of the real qmd 2.9.0 for
+the samples: it maps a searched text to its results, with {notes} for the folder.
 
 The first argument is a folder of the test, the rest are the arguments of qmd:
 - `answers.json` maps a searched text to its results: a list of [real path, line]
+- `recorded.json`, when it is there, is used instead: it has the output itself
 - `fail`, when it is there, names the command that fails
 - `press`, when it is there, names the command in which a person presses Ctrl-C
 - `slow`, when it is there, is how many seconds `update` and `embed` take
@@ -90,8 +92,8 @@ def shown(path, full_path):
         if path.startswith(here + os.sep):
             return "./" + os.path.relpath(path, here)
         return path
-    # The address has a changed name, so it does not lead back to the note.
-    return "qmd://collection/" + re.sub(r"[^a-z0-9.]+", "-", Path(path).name.lower())
+    # The real one has the name of the collection and the path in it.
+    return f"qmd://collection/{Path(path).name}?index=braaaain"
 
 
 def main():
@@ -155,6 +157,11 @@ def main():
         if "\n" in text or SYNTAX.match(text):
             fail("the text is read as query syntax")
         print("Searching...", file=sys.stderr)
+        if (test / "recorded.json").exists():
+            sys.stdout.reconfigure(encoding="utf-8")
+            recorded = json.loads((test / "recorded.json").read_text(encoding="utf-8"))
+            print(json.dumps(recorded[text], ensure_ascii=False, indent=2))
+            return
         answers = json.loads((test / "answers.json").read_text(encoding="utf-8"))
         # A note that is gone can still be in the index.
         found = [
