@@ -8,6 +8,7 @@ from braaaain import passes, report, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import score
+from braaaain.sections import split
 
 
 def read_notes(folders):
@@ -19,7 +20,7 @@ def read_notes(folders):
             hidden = any(part.startswith(".") for part in name.parts)
             inside = path.resolve().is_relative_to(folder.resolve())
             if path.is_file() and not path.is_symlink() and inside and not hidden:
-                lines = path.read_text(encoding="utf-8-sig").splitlines()
+                lines = split(path.read_text(encoding="utf-8-sig", errors="replace"))
                 notes[str(path)] = (name.with_suffix("").as_posix(), lines)
     return notes
 
@@ -72,7 +73,7 @@ def main():
     config = agent.config(chosen.agent) if "agent" in chosen.methods else None
     notes = read_notes(chosen.notes)
     text = chosen.questions.read_text(encoding="utf-8")
-    questions = [json.loads(line) for line in text.splitlines() if line.strip()]
+    questions = [json.loads(line) for line in split(text) if line.strip()]
 
     lines_of = {note: lines for note, (_, lines) in notes.items()}
     scored, refused, no_answer = [], 0, 0

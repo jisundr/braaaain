@@ -6,6 +6,12 @@ HEADING = re.compile(r" {0,3}(#{1,6})(?:\s+(.*))?")
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 
 
+def split(text):
+    """The lines of a text. Only a line break ends a line, as in other tools."""
+    lines = text.split("\n")
+    return lines if lines[-1] else lines[:-1]
+
+
 def front_matter_end(lines):
     """The number of lines of front matter, or 0 when the note has none."""
     if lines and lines[0].rstrip() == "---":

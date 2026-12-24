@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,7 +16,8 @@ MODEL = "claude-sonnet-5-6"
 PRICES = {"input": 2, "cache_write": 2.5, "cache_read": 0.1, "output": 10}
 CAP_USD = 25
 MAX_CALLS = 20  # Per try of a search.
-MAX_TOKENS = 8000
+MAX_TOKENS = 16_000  # Of one call, thinking included.
+BUSY_WAIT = 60  # Seconds before the retry when the API was busy or away.
 TOOL_PROMPT_TOKENS = 300
 # The tokens of one search, a guess, for the estimate before the run.
 GUESS = {"cache_write": 27_000, "cache_read": 105_000, "output": 3_200}
@@ -87,6 +89,8 @@ class Incomplete(Exception):
 class Failed(Exception):
     """One try of a search failed."""
 
+    busy = False
+
 
 def config(values):
     """The `[agent]` settings. Exit when the model has no prices."""
@@ -142,6 +146,8 @@ class Agent:
                 return self.attempt(question)
             except Failed as error:
                 print(f"agent search failed, try {attempt}: {error}", file=sys.stderr)
+                if error.busy and attempt == 1:
+                    time.sleep(BUSY_WAIT)
         raise Incomplete("a search failed twice")
 
     def attempt(self, question):
@@ -186,9 +192,13 @@ class Agent:
             response = self.client.messages.create(**request)
         # TypeError: the SDK found no API key, or is too old for this request.
         except (self.anthropic.AnthropicError, TypeError) as error:
-            if isinstance(error, self.anthropic.APIConnectionError):
+            sdk = self.anthropic
+            if isinstance(error, sdk.APIConnectionError):
                 self.unseen += most  # A timed-out request can be billed.
-            raise Failed(f"{type(error).__name__}: {error}") from error
+            failed = Failed(f"{type(error).__name__}: {error}")
+            busy = (sdk.APIConnectionError, sdk.RateLimitError, sdk.InternalServerError)
+            failed.busy = isinstance(error, busy)
+            raise failed from error
         usage = response.usage
         self.cost += (
             (usage.input_tokens or 0) * prices["input"]
