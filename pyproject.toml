@@ -9,4 +9,4 @@ dependencies = []
 agent = ["anthropic>=2,<3"]
 
 [tool.setuptools]
-packages = ["braaaain", "braaaain.methods"]
+packages = ["braaaain", "braaaain.methods", "braaaain.search"]

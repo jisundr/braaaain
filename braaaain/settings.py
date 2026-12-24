@@ -76,6 +76,15 @@ def check_output(folder):
         sys.exit(f"stop: cannot write in the output folder: {folder}")
 
 
+def load_search(path):
+    """Return (the notes folders, the index folder) of a search."""
+    values = tomllib.loads(path.read_text(encoding="utf-8"))
+    base = path.parent
+    notes = [(base / folder).resolve() for folder in values["notes"]]
+    chosen = values.get("search", {}).get("folder")
+    return notes, base / chosen if chosen else Path.home() / ".cache" / "braaaain"
+
+
 def load(path):
     """Paths in the settings file are relative to it."""
     values = tomllib.loads(path.read_text(encoding="utf-8"))

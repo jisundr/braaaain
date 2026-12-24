@@ -1,4 +1,7 @@
-"""`python3 -m braaaain <settings file>`: score the questions and print a table."""
+"""`python3 -m braaaain <settings file>`: score the questions and print a table.
+
+`python3 -m braaaain search <settings file> "<question>"`: print the best sections.
+"""
 
 import json
 import signal
@@ -11,6 +14,7 @@ from braaaain import passes, report, sections, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import name_places, score
+from braaaain.search import index, keywords
 from braaaain.sections import split
 
 
@@ -110,7 +114,17 @@ def score_agent(config, folders, notes, scored, test, saved):
     return scores, config.model
 
 
+def search(settings_file, question):
+    folders, index_folder = settings.load_search(settings_file)
+    database = index.build(index_folder, read_notes(folders))
+    for text in keywords.search(database, question):
+        print(text.strip(), end="\n\n")
+    database.close()
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "search":
+        return search(Path(sys.argv[2]), sys.argv[3])
     if len(sys.argv) != 2:
         sys.exit("usage: python3 -m braaaain <settings file>")
     chosen = settings.load(Path(sys.argv[1]))
