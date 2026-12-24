@@ -56,12 +56,20 @@ def row(name, scores):
         return [name, "not run", "not run", "-", "-", "-", "-"]
     if scores == INCOMPLETE:
         return [name, INCOMPLETE, INCOMPLETE, "-", "-", "-", "-"]
-    cells = [name]
+    passes = max(line["pass"] for line in scores.details)
+    cells, ranges = [f"{name}, {passes} passes" if passes > 1 else name], []
     for version in VERSIONS:
-        found = [line["found"] for line in scores.details if line["version"] == version]
-        cells.append(f"{sum(found)} of {len(found)} ({sum(found) / len(found):.0%})")
+        lines = [line for line in scores.details if line["version"] == version]
+        found = [
+            sum(line["found"] for line in lines if line["pass"] == number)
+            for number in range(1, passes + 1)
+        ]
+        questions = len(lines) // passes
+        average = f"{sum(found) / passes:.1f}" if passes > 1 else f"{found[0]}"
+        cells.append(f"{average} of {questions} ({sum(found) / len(lines):.0%})")
+        ranges.append(f"{min(found)}-{max(found)}" if passes > 1 else "-")
     cost = "$0" if scores.cost is None else f"${scores.cost:.2f}"
-    return cells + ["-", "-", f"{scores.seconds:.1f} s", cost]
+    return cells + ranges + [f"{scores.seconds:.1f} s", cost]
 
 
 def table(results, counts, questions, notes, qmd_version, agent_model):

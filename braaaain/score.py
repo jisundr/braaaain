@@ -13,6 +13,7 @@ class Scores:
     details: list[dict]  # 1 item per id, version and pass
     seconds: float  # the average time of one search
     cost: float | None = None  # Dollars; None for a method that costs nothing.
+    searches: int = 0  # how many searches ran
 
 
 def first_sections(notes, results, count=5):
@@ -69,4 +70,4 @@ def score(search, notes, scored):
             details.append(
                 {"id": question.get("id"), "version": version, "pass": 1, "found": found[text]}
             )
-    return Scores(details, sum(times) / len(times))
+    return Scores(details, sum(times) / len(times), searches=len(times))

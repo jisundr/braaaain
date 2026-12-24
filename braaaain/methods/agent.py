@@ -3,6 +3,7 @@
 It runs our own loop on the Claude API, so the cost is checked before each call.
 """
 
+import hashlib
 import json
 import re
 import sys
@@ -67,6 +68,16 @@ class Config:
     effort: str
     cap: float
     prices: dict
+    passes: int  # The passes that this run makes.
+
+    def test(self):
+        """What has to be the same, for the agent, to add passes to a run."""
+        prompt = json.dumps([SYSTEM, TOOLS, ANSWER], sort_keys=True)
+        return {
+            "model": self.model,
+            "effort": self.effort,
+            "prompt": hashlib.sha256(prompt.encode()).hexdigest()[:12],
+        }
 
 
 class Incomplete(Exception):
@@ -85,7 +96,11 @@ def config(values):
         sys.exit(
             f"stop: no price for {model}: set {', '.join(PRICES)} in [agent.prices]"
         )
-    return Config(model, values.get("effort", "medium"), values.get("cap_usd", CAP_USD), prices)
+    passes = values.get("passes", 1)
+    if type(passes) is not int or passes < 1:
+        sys.exit("stop: passes in [agent] has to be a whole number, 1 or more")
+    effort, cap = values.get("effort", "medium"), values.get("cap_usd", CAP_USD)
+    return Config(model, effort, cap, prices, passes)
 
 
 def approved(config, searches):

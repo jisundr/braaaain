@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from braaaain import report, settings
+from braaaain import passes, report, settings
 from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import score
@@ -39,7 +39,7 @@ def score_qmd(folders, notes, scored):
         return report.INCOMPLETE, version
 
 
-def score_agent(config, folders, notes, scored):
+def score_agent(config, folders, notes, scored, test, saved):
     """Return (Scores, "incomplete" or None when not run; the agent model)."""
     try:
         import anthropic  # An optional package: only the agent needs it.
@@ -48,15 +48,19 @@ def score_agent(config, folders, notes, scored):
         return None, "not run"
     # With no topic, both versions are the same text and take one search.
     searches = sum(2 if question.get("context") else 1 for question, _ in scored)
+    searches *= config.passes
     if not agent.approved(config, searches):
         return None, "not run"
     method = agent.Agent(anthropic, config, folders, notes)
     try:
-        scores = score(method.search, notes, scored)
+        scores = passes.run(method.search, notes, scored, config.passes)
     except agent.Incomplete as error:
         print(f"grep agent incomplete at ${method.cost:.2f}: {error}", file=sys.stderr)
         return report.INCOMPLETE, config.model
     scores.cost = method.cost
+    if saved:
+        scores = passes.join(saved, scores)
+    passes.record(scores, test)
     return scores, config.model
 
 
@@ -84,6 +88,15 @@ def main():
     if not scored:
         sys.exit("no questions to score")
 
+    # A saved run that does not fit stops the tool before any search.
+    test, saved = None, None
+    if config:
+        questions_print, notes_print = report.fingerprints(questions, notes)
+        test = {"questions": questions_print, "notes": notes_print, **config.test()}
+        if "add_to" in chosen.agent:
+            file = Path(sys.argv[1]).parent / str(chosen.agent["add_to"])
+            saved = passes.load(file, test)
+
     results = {}
     if "keyword" in chosen.methods:
         results["keyword"] = score(keyword.search, lines_of, scored)
@@ -92,7 +105,9 @@ def main():
         results["qmd"], qmd_version = score_qmd(chosen.notes, lines_of, scored)
     agent_model = "not run"
     if config:
-        results["agent"], agent_model = score_agent(config, chosen.notes, lines_of, scored)
+        results["agent"], agent_model = score_agent(
+            config, chosen.notes, lines_of, scored, test, saved
+        )
     counts = (len(scored), refused, no_answer)
     text = report.table(results, counts, questions, notes, qmd_version, agent_model)
     report.save(chosen.output, text, results)
