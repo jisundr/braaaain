@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+__pycache__/
+.venv/
+node_modules/
+# Never commit personal data
+/private/
+/data/
+*.sqlite
+*.sqlite-*
+*.db
