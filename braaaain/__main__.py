@@ -3,9 +3,9 @@
 import json
 import re
 import sys
-import tomllib
 from pathlib import Path
 
+from braaaain import settings
 from braaaain.methods import keyword
 
 
@@ -47,11 +47,9 @@ def found(question, results, notes):
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: python3 -m braaaain <settings file>")
-    settings_file = Path(sys.argv[1])
-    settings = tomllib.loads(settings_file.read_text(encoding="utf-8"))
-    base = settings_file.parent
-    notes = read_notes([base / folder for folder in settings["notes"]])
-    text = (base / settings["questions"]).read_text(encoding="utf-8")
+    chosen = settings.load(Path(sys.argv[1]))
+    notes = read_notes(chosen.notes)
+    text = chosen.questions.read_text(encoding="utf-8")
     questions = [json.loads(line) for line in text.splitlines() if line.strip()]
     if not questions:
         sys.exit("no questions to score")
