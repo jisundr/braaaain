@@ -15,11 +15,14 @@ CREATE TABLE IF NOT EXISTS vectors (key BLOB, vectors BLOB, checksum INTEGER);
 """
 
 
+DAMAGE = sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB
+
+
 def checksum(key, vectors):
     return zlib.crc32(vectors, zlib.crc32(key))
 
 
-class Damaged(Exception):
+class Damaged(sqlite3.Error):
     """SQLite cannot use the file."""
 
 
@@ -29,8 +32,9 @@ def noticed():
         yield
     except sqlite3.DatabaseError as error:
         # A full disk or a missing right is not damage: a new file does not help.
-        code = (error.sqlite_errorcode or 0) & 0xFF
-        if code in (sqlite3.SQLITE_ERROR, sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+        # Python gives no code when a text in the file is not valid: that is damage.
+        code = getattr(error, "sqlite_errorcode", None)
+        if code is None or code & 0xFF in (sqlite3.SQLITE_ERROR, *DAMAGE):
             raise Damaged(str(error)) from error
         raise
 

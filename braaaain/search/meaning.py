@@ -12,6 +12,8 @@ WORDS = 300  # The words of one part of a long section ...
 OVERLAP = 40  # ... of which so many are from the part before.
 FRONT = 400  # The characters of the title and heading path that go before each part.
 GROUP = 32  # Sections per save.
+# The data of an image in a note: it is no text, and can be thousands of parts.
+IMAGE = re.compile(r"data:[\w.+/-]+;base64,[A-Za-z0-9+/=]+")
 REPORT = 1000  # Sections per line of progress.
 
 
@@ -33,7 +35,7 @@ def halves(front, words, fits):
 def parts(title, heading_path, text, fits):
     """The texts of a section that the model reads: together all of it."""
     front = f"{title}\n{heading_path}".strip()[:FRONT] + "\n\n"
-    words = text.split()
+    words = IMAGE.sub("", text).split()
     step = WORDS - OVERLAP
     for start in range(0, max(len(words) - OVERLAP, 1), step):
         yield from halves(front, words[start : start + WORDS], fits)
@@ -103,6 +105,8 @@ class Meaning:
         """The closest sections, best first, each as a dict of its fields."""
         if not re.search(r"\w", question):
             return []
+        # A wrong byte in a command line is no valid text for a model.
+        question = question.encode("utf-8", "replace").decode()
         scores = self.engine.scores(self.table, self.engine.question(question))
         cursor = self.database.cursor()
         cursor.row_factory = sqlite3.Row

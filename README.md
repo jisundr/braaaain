@@ -26,7 +26,7 @@ It prints up to 5 sections, best first, each with its note, line, title, heading
 
 ### Search by meaning
 
-This also finds sections that share no word with your question. It needs a Mac with Apple silicon or Linux, about 160 MB of packages and a 35 MB model. In a clone of this repo:
+This also finds sections that share no word with your question. It needs a Mac with Apple silicon and macOS 14 or newer, or Linux, about 160 MB of packages and a 35 MB model. In a clone of this repo:
 
 ```sh
 python3 -m venv ~/.cache/braaaain-env

@@ -68,6 +68,8 @@ def score_search(name, search_settings, notes, scored, test):
     folders = search_settings.notes
     # The index is brought up to date once, so that is not in the time of a search.
     with steps.opened(search_settings, engine) as tools:
+        if name in steps.WITH_MODEL and tools.meaning is None:
+            return None, None
 
         def find(_, text):
             results = steps.STEPS[name](tools, text)
@@ -157,12 +159,21 @@ def download(settings_file):
     print(f"on this computer: {models.names(needed)}, in {chosen.models_folder}")
 
 
+def run(command, *arguments):
+    """Run a command that saves as it goes, so Ctrl-C needs only a message."""
+    try:
+        command(*arguments)
+    except KeyboardInterrupt:
+        print("stopped", file=sys.stderr)
+        sys.exit(130)  # The usual exit code after Ctrl-C.
+
+
 def main():
     if sys.argv[1:2] == ["download"] and len(sys.argv) == 3:
-        return download(Path(sys.argv[2]))
+        return run(download, Path(sys.argv[2]))
     if sys.argv[1:2] == ["search"] and len(sys.argv) >= 4:
         if sys.argv[4:] in ([], ["--json"]):
-            return search(Path(sys.argv[2]), sys.argv[3], bool(sys.argv[4:]))
+            return run(search, Path(sys.argv[2]), sys.argv[3], bool(sys.argv[4:]))
     if len(sys.argv) != 2 or sys.argv[1] in ("search", "download"):
         sys.exit(
             "usage: python3 -m braaaain <settings file>\n"

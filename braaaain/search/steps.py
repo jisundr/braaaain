@@ -50,11 +50,17 @@ def start(chosen, may_ask=False):
 
 @contextlib.contextmanager
 def opened(chosen, engine):
-    """The Tools for one or more searches, with the notes as they are now."""
+    """The Tools for one or more searches, with the notes as they are now.
+
+    With no engine, or when its data cannot be written, `meaning` is None.
+    """
     with index.current(chosen.folder, chosen.notes, chosen.skip) as database:
         meaning = None
         if engine:
-            meaning = Meaning(database, chosen.folder / "vectors.sqlite", engine)
+            try:
+                meaning = Meaning(database, chosen.folder / "vectors.sqlite", engine)
+            except (sqlite3.Error, OSError) as error:  # For example a full disk.
+                print(f"search by meaning is off: its data: {error}", file=sys.stderr)
         yield Tools(database, meaning)
 
 
