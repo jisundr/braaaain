@@ -1,0 +1,59 @@
+"""Where the headings and sections of a note are, by the section rules."""
+
+import re
+
+HEADING = re.compile(r" {0,3}(#{1,6})(?:\s+(.*))?")
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+
+
+def front_matter_end(lines):
+    """The number of lines of front matter, or 0 when the note has none."""
+    if lines and lines[0].rstrip() == "---":
+        for number, line in enumerate(lines[1:], 2):
+            if line.rstrip() in ("---", "..."):
+                return number
+    return 0
+
+
+def headings(lines):
+    """Each heading as (line number, level, title); 1 is the first line."""
+    found = []
+    fence = ""  # The marks that opened the code block we are in.
+    skip = front_matter_end(lines)
+    for number, line in enumerate(lines[skip:], skip + 1):
+        match = FENCE.fullmatch(line)
+        if fence:
+            # Only the same mark, at least as long, with no text, ends a block.
+            if match and match[1].startswith(fence) and not match[2].strip():
+                fence = ""
+        elif match and not (match[1][0] == "`" and "`" in match[2]):
+            fence = match[1]
+        elif heading := HEADING.fullmatch(line):
+            title = re.sub(r"(^|\s)#+\s*$", "", heading[2] or "")
+            found.append((number, len(heading[1]), title))
+    return found
+
+
+def normalize(title):
+    """Titles match in any letter case, with extra spaces ignored."""
+    return " ".join(title.split()).casefold()
+
+
+def spans(lines, title):
+    """The (first line, line after the last) of each section with this title.
+
+    An empty title means the text before the first heading.
+    """
+    marks = headings(lines)
+    if not normalize(title):
+        end = marks[0][0] if marks else len(lines) + 1
+        return [(1, end)] if end > 1 else []
+    found = []
+    for index, (start, level, text) in enumerate(marks):
+        if normalize(text) == normalize(title):
+            end = next(
+                (number for number, other, _ in marks[index + 1 :] if other <= level),
+                len(lines) + 1,
+            )
+            found.append((start, end))
+    return found

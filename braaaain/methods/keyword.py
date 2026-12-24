@@ -3,6 +3,8 @@
 import re
 import sqlite3
 
+from braaaain.sections import headings
+
 
 def search(notes, question):
     """`notes` maps a note to its lines. A result's line is a section's first."""
@@ -15,11 +17,7 @@ def search(notes, question):
         "(text, note UNINDEXED, line UNINDEXED, tokenize='porter unicode61')"
     )
     for note, lines in notes.items():
-        starts = [1] + [
-            number
-            for number, line in enumerate(lines, 1)
-            if number > 1 and re.match(r"#{1,6}\s", line)
-        ]
+        starts = [1] + [number for number, _, _ in headings(lines) if number > 1]
         for start, end in zip(starts, starts[1:] + [len(lines) + 1]):
             database.execute(
                 "INSERT INTO sections VALUES (?, ?, ?)",

@@ -1,1 +1,9 @@
 {"id": "basil-water", "question": "How often should I water the basil?", "context": "", "in_notes": true, "expected": [{"note": "balcony-garden", "heading": "Watering"}], "answer_checked": true, "approved": true}
+{"id": "loaf-crust", "question": "How do I get a brown crust?", "context": "", "in_notes": true, "expected": [{"note": "bread", "heading": "Oven"}], "answer_checked": true, "approved": true}
+{"id": "starter-food", "question": "What do I feed it?", "context": "sourdough starter", "in_notes": true, "expected": [{"note": "bread", "heading": "Starter"}], "answer_checked": true, "approved": true}
+{"id": "spare-key", "question": "Where is the spare key?", "context": "", "in_notes": true, "expected": [{"note": "spare-key", "heading": ""}], "answer_checked": true, "approved": true}
+{"id": "basil-feed", "question": "How often do I feed the basil in summer?", "context": "", "in_notes": true, "expected": [{"note": "balcony-garden", "heading": "Feeding", "occurrence": 1}], "answer_checked": true, "approved": true}
+{"id": "bike-tyres", "question": "What pressure do my bike tyres need?", "context": "", "in_notes": false, "expected": [], "answer_checked": true, "approved": true}
+{"id": "soil-compost", "question": "When do I add compost?", "context": "", "in_notes": true, "expected": [{"note": "balcony-garden", "heading": "Soil"}], "answer_checked": false, "approved": true}
+{"id": "oven-pot", "question": "Should the pot be covered?", "context": "", "in_notes": true, "expected": [{"note": "bread", "heading": "Oven"}], "answer_checked": true, "approved": false}
+{"id": "starter-flour", "question": "Which flour goes in the starter?", "context": "", "in_notes": true, "expected": [{"note": "bread", "heading": "Starter"}], "answer_checked": true}
