@@ -13,6 +13,8 @@ A turn has one of these:
 - `places`: a list of [path, line], the answer of the model
 - `text`: an answer that is not in the asked format
 - `raise`: the name of the error of this call
+- `press`: "once" or "again and again", when a person presses Ctrl-C in this call
+With `break`, this empty folder becomes a file in the call.
 It can also have a `stop_reason` and a `usage`. With `"usage": "most"`, the call
 uses all of its `max_tokens`.
 
@@ -23,6 +25,8 @@ search for the line with that text. With `"swap"`, the file name in it is replac
 import json
 import os
 import re
+import signal
+import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -39,9 +43,21 @@ def sleep(seconds):
 
 
 slept = []
+sleep_for_real = time.sleep
 clock = time.perf_counter
 time.sleep = sleep
 time.perf_counter = lambda: clock() + sum(slept)
+
+
+def press():
+    """One Ctrl-C, as the terminal sends it."""
+    os.kill(os.getpid(), signal.SIGINT)
+
+
+def press_again_and_again():
+    while True:
+        press()
+        sleep_for_real(0.001)
 
 
 class AnthropicError(Exception):
@@ -238,6 +254,16 @@ class Messages:
         with open(FOLDER / "log.jsonl", "a", encoding="utf-8") as log:
             call = {"text": text, "request": request, "problems": problems, "usage": usage}
             log.write(json.dumps(call) + "\n")
+        if "break" in turn:
+            Path(turn["break"]).rmdir()
+            Path(turn["break"]).touch()
+        if "press" in turn:
+            if turn["press"] == "again and again":
+                threading.Thread(target=press_again_and_again, daemon=True).start()
+            else:
+                press()
+            for _ in range(10_000):
+                sleep_for_real(0.001)
         if "raise" in turn:
             raise globals()[turn["raise"]]("the stand-in model failed")
 

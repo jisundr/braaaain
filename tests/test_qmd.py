@@ -91,7 +91,8 @@ class QmdTest(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
 
     def run_tool(
-        self, results, *questions, notes=None, methods=("keyword", "qmd"), cwd=ROOT, **environment
+        self, results, *questions, notes=None, methods=("keyword", "qmd"), cwd=ROOT, code=0,
+        **environment,
     ):
         """Run the tool. `results` maps a searched text to what qmd finds for it:
         a list of (note in the notes folder, or a full path; line).
@@ -135,7 +136,7 @@ class QmdTest(unittest.TestCase):
             encoding="utf-8",
             timeout=60,
         )
-        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(run.returncode, code, run.stderr)
         calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
         return run.stdout, calls
 
@@ -328,6 +329,18 @@ class NoScoreTest(QmdTest):
         stdout, calls = self.run_tool({}, question(), methods=["keyword"])
         self.assertEqual(calls, [])
         self.assert_not_run(stdout)
+
+    def test_ctrl_c_in_qmd_keeps_the_scores_before_it_and_starts_nothing_more(self):
+        for command in ("embed", "query"):
+            with self.subTest(command):
+                (self.stand_in / "press").write_text(command, encoding="utf-8")
+                stdout, calls = self.run_tool(
+                    {}, question(), methods=("keyword", "qmd", "agent"), code=130
+                )
+                self.assertEqual(calls[-1]["command"], command)
+                self.assertEqual(self.row(stdout)["As asked"], "incomplete")
+                self.assertRegex(self.row(stdout, "Keyword")["As asked"], r"^\d+ of \d+ ")
+                self.assertEqual(self.row(stdout, "Grep agent")["As asked"], "not run")
 
     def test_a_failure_of_qmd_is_incomplete_and_not_a_miss(self):
         """R13"""

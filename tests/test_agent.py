@@ -282,6 +282,18 @@ class ResultsTest(AgentTest):
         self.assert_score(FOUND, finds(*others[:4], HERBS))
         self.assert_score(MISSED, finds(*others, HERBS))
 
+    def test_a_repeated_section_does_not_take_a_place(self):
+        self.assert_score(FOUND, finds(*[ROSES] * 5, HERBS))
+
+    def test_a_folder_with_dots_in_its_path_is_shown_once(self):
+        more = self.base / "more"
+        self.write_notes(more, {"shed.md": "# Shed\n\nText under Shed.\n"})
+        turns = [grep("Text under Shed"), {"places": []}]
+        folders = [self.notes, self.notes / ".." / ".." / "more"]
+        calls = self.assert_score(MISSED, turns, notes=folders)
+        [(_, lines)] = results_in(calls[1])
+        self.assertEqual(lines, "2/shed.md:3:Text under Shed.")
+
     def test_a_place_that_does_not_exist_keeps_its_place_and_is_wrong(self):
         right = [{"of": HERBS}, line_of(HERBS)]
         wrong = [["gone.md", 1], [{"of": HERBS}, 999], [{"of": HERBS}, 0], ["", 1], ["..", 1]]
@@ -539,6 +551,25 @@ class CapTest(AgentTest):
         )
         self.assertLessEqual(cost / 1_000_000, 15)
         self.assert_incomplete()
+
+    def test_a_call_without_a_response_counts_toward_the_cap(self):
+        # 16,000 tokens of output at $100 per million: a call can cost $1.60 and more.
+        prices = {"input": 2, "cache_write": 2.5, "cache_read": 0.1, "output": 100}
+        for name in ("APIConnectionError", "APITimeoutError"):
+            with self.subTest(name):
+                calls = self.ask(1, [{"raise": name}], agent={"cap_usd": 3}, prices=prices)
+                self.assertEqual(len(calls), 1)
+                self.assert_incomplete()
+
+    def test_the_cap_uses_the_highest_input_price(self):
+        for highest in ("input", "cache_write", "cache_read"):
+            with self.subTest(highest):
+                # At $1000 per million, the request alone can cost more than $0.50.
+                prices = {"input": 0, "cache_write": 0, "cache_read": 0, "output": 0}
+                prices[highest] = 1000
+                calls = self.ask(1, answers(), agent={"cap_usd": 0.5}, prices=prices)
+                self.assertEqual(calls, [])
+                self.assert_incomplete()
 
     def test_a_search_that_fails_twice_is_incomplete_and_not_a_miss(self):
         valid = finds(HERBS)

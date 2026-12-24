@@ -6,6 +6,7 @@ nobody recorded a real run. Anything that is not in those facts is an error here
 The first argument is a folder of the test, the rest are the arguments of qmd:
 - `answers.json` maps a searched text to its results: a list of [real path, line]
 - `fail`, when it is there, names the command that fails
+- `press`, when it is there, names the command in which a person presses Ctrl-C
 - `slow`, when it is there, is how many seconds `update` and `embed` take
 - `log.jsonl` gets one line per call
 
@@ -15,6 +16,7 @@ The config file is JSON, which is also valid YAML, and the index file is JSON to
 import json
 import os
 import re
+import signal
 import sys
 import time
 from pathlib import Path
@@ -111,6 +113,9 @@ def main():
         log.write(json.dumps(call) + "\n")
     if (test / "fail").exists() and (test / "fail").read_text() == command:
         fail(f"{command} failed")
+    if (test / "press").exists() and (test / "press").read_text() == command:
+        os.kill(os.getppid(), signal.SIGINT)
+        time.sleep(10)
     if command in ("update", "embed") and (test / "slow").exists():
         time.sleep(float((test / "slow").read_text()))
 

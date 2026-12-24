@@ -166,6 +166,61 @@ class SeveralPassesTest(PassesTest):
                 self.assertEqual(calls, [])
 
 
+class InterruptedTest(PassesTest):
+    """Ctrl-C ends the run, and keeps what is finished and paid."""
+
+    def interrupt(self, *before, press="once", **agent):
+        """Press Ctrl-C in the search after `before`. Return the process."""
+        item = question()
+        turns = (*before, [{"press": press}])
+        run, calls = self.start_tool({item["question"]: turns}, item, agent=agent)
+        # The searches stop: the one with the Ctrl-C has no second try.
+        self.assertEqual(sum(len(c["request"]["messages"]) == 1 for c in calls), len(turns))
+        self.assertEqual(run.returncode, 130, run.stderr)
+        self.assertIn("interrupted", run.stderr)
+        self.assertNotIn("Traceback", run.stderr)
+        self.assertIn("| Grep agent | incomplete | incomplete |", run.stdout)
+        self.assert_incomplete()
+        return run
+
+    def test_ctrl_c_keeps_the_finished_passes_and_the_other_scores(self):
+        paid = finds(HERBS, usage=ONE_DOLLAR)
+        for press in ("once", "again and again"):
+            with self.subTest(press):
+                self.interrupt(paid, paid, press=press, passes=3)
+                self.assertEqual({line[2] for line in self.details()}, {1, 2})
+                self.assertEqual(len(self.details("keyword")), 2)
+        item = question()
+        saved = self.keep()
+        self.run_tool({item["question"]: finds(HERBS)}, item, agent={"add_to": saved})
+        self.assertEqual(self.label(), "Grep agent, 3 passes")
+        self.assertAlmostEqual(self.cost(), 2)
+
+    def test_ctrl_c_in_the_first_pass_keeps_the_other_scores(self):
+        self.interrupt(passes=2)
+        self.assertEqual(self.details(), [])
+        self.assertEqual(len(self.details("keyword")), 2)
+
+    def test_ctrl_c_in_added_passes_keeps_the_saved_and_the_finished_ones(self):
+        self.run_tool({question()["question"]: finds(HERBS)}, question())
+        saved = self.keep()
+        before = checksums(self.base / "first")
+        self.interrupt(finds(HERBS), passes=2, add_to=saved)
+        self.assertEqual({line[2] for line in self.details()}, {1, 2})
+        self.assertEqual(checksums(self.base / "first"), before)
+
+    def test_an_interrupted_run_that_cannot_be_saved_still_ends_as_interrupted(self):
+        self.output.mkdir()
+        item = question()
+        # The output folder turns into a file while the search runs.
+        with mock.patch.object(shutil, "rmtree"):
+            turns = [{"press": "once", "break": str(self.output)}]
+            run, _ = self.start_tool({item["question"]: turns}, item)
+        self.assertEqual(run.returncode, 130, run.stderr)
+        self.assertIn("incomplete", run.stdout)
+        self.assertIn("could not save", run.stderr)
+
+
 class AddedPassesTest(PassesTest):
     """Choice C4: later passes join the saved run, when the test is the same."""
 
@@ -247,6 +302,14 @@ class AddedPassesTest(PassesTest):
         )
         self.assert_incomplete()
         self.assertEqual(checksums(self.base / "first"), before)
+
+    def test_an_added_pass_that_fails_after_a_finished_one_is_incomplete(self):
+        saved = self.save_1_pass()
+        item = question()
+        turns = (finds(HERBS), answers(stop_reason="refusal"))
+        self.run_tool({item["question"]: turns}, item, agent={"passes": 2, "add_to": saved})
+        self.assert_incomplete()
+        self.assertEqual({line[2] for line in self.details()}, {1, 2})
 
     def assert_refused(self, saved, *items, reason, agent=None, **more):
         run, calls = self.start_tool(

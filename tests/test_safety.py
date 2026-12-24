@@ -195,6 +195,15 @@ class SafetyTest(unittest.TestCase):
                 settings = self.write_settings(notes=["notes", "second"], output=output)
                 self.assert_stops(settings, "output")
 
+    def test_output_inside_a_notes_folder_in_another_spelling_stops(self):
+        (self.work / "link").symlink_to(self.notes, target_is_directory=True)
+        spellings = [("link", "notes/results"), ("link", "link/results")]
+        if (self.work / "NOTES").exists():  # The disk ignores the letter case.
+            spellings += [("NOTES", "notes/results"), ("notes", "NOTES/results")]
+        for notes, output in spellings:
+            with self.subTest(notes=notes, output=output):
+                self.assert_stops(self.write_settings(notes=[notes], output=output), "output")
+
     def test_output_beside_a_notes_folder_with_a_similar_name_runs(self):
         self.assert_scores(self.write_settings(output="notes-results"), "1 of 1 (100%)")
 
@@ -257,6 +266,18 @@ class SafetyTest(unittest.TestCase):
         (self.notes / "deep").mkdir()
         for notes in (["notes", "notes/deep"], ["notes/deep", "notes"], ["notes", "notes"]):
             self.assert_stops(self.write_settings(notes=notes), "notes folder")
+
+    def test_a_notes_folder_in_another_spelling_stops(self):
+        (self.notes / "deep").mkdir()
+        (self.work / "link").symlink_to(self.notes, target_is_directory=True)
+        (self.work / "deep-link").symlink_to(self.notes / "deep", target_is_directory=True)
+        others = ["notes/../notes", "link", "link/deep", "deep-link", "deep-link/.."]
+        if (self.work / "NOTES").exists():  # The disk ignores the letter case.
+            others += ["NOTES", "NOTES/deep"]
+        for other in others:
+            for notes in (["notes", other], [other, "notes"]):
+                with self.subTest(notes):
+                    self.assert_stops(self.write_settings(notes=notes), "notes folder")
 
     def test_a_missing_notes_folder_stops(self):
         for notes in (["gone"], ["notes", "gone"], ["gone", "notes"]):
