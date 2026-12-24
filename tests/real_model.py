@@ -1,13 +1,14 @@
-"""Check the search by meaning with the real model, on made-up notes.
+"""Check the search by meaning and the second look with the real models, on made-up notes.
 
     <python with the packages> tests/real_model.py
 
-This is a check by hand, not a unit test. It needs the packages, and the model in
+This is a check by hand, not a unit test. It needs the packages, and both models in
 `.cache/braaaain` of the home folder: `python3 -m braaaain download <settings file>`.
 It uses a temporary index folder. On a Mac it also looks for network connections, and
 searches with all network blocked. The exit code is 1 when a check fails.
 """
 
+import dataclasses
 import json
 import shutil
 import subprocess
@@ -21,6 +22,14 @@ sys.path.insert(0, str(ROOT))
 
 from braaaain.search import models, runner  # noqa: E402
 
+# The example on the page of the second model, with its scores.
+PLANET = "Which planet is known as the Red Planet?"
+PASSAGES = {
+    "Venus is often called Earth's twin because of its similar size and proximity.": 6.59,
+    "Mars, known for its reddish appearance, is often referred to as the Red Planet.": 10.50,
+    "Jupiter, the largest planet in our solar system, has a prominent red spot.": 8.56,
+    "Saturn, famous for its rings, is sometimes mistaken for the Red Planet.": 10.00,
+}
 MODELS = Path.home() / ".cache" / "braaaain" / "models"
 THIRSTY = "Which plants get thirsty?"  # No word of it is in the sample notes.
 LADDER = "Where did I put the ladder for painting the wall?"
@@ -93,7 +102,7 @@ def check_engine():
     import numpy
 
     model = models.MEANING["snowflake-arctic-embed-s"]
-    engine = runner.load(model, MODELS)
+    engine = runner.load(runner.Engine, model, MODELS)
 
     def expected(text):
         ids = numpy.array([engine.tokenizer.encode(text).ids])
@@ -116,10 +125,31 @@ def check_engine():
     show("the engine knows the real length of a text", fits == [True, False, False])
 
 
+def check_second_look():
+    second = runner.load(runner.SecondLook, models.SECOND_LOOK, MODELS)
+    scores = [second.score(PLANET, passage) for passage in PASSAGES]
+    page = list(PASSAGES.values())
+    near = all(abs(one - other) <= 0.1 for one, other in zip(scores, page))
+    show("the scores of the model page", near, f": {[round(x, 2) for x in scores]}")
+    order = [sorted(range(4), key=lambda n: -found[n]) for found in (scores, page)]
+    show("the order of the model page", order[0] == order[1])
+    # Only the text is cut: its end does not count, and the question is read whole.
+    second.model = dataclasses.replace(second.model, tokens=40)
+    long = [f"{next(iter(PASSAGES))} {'stone ' * 60}{end}" for end in ("", "Mars " * 20)]
+    show("a long text is cut", second.score(PLANET, long[0]) == second.score(PLANET, long[1]))
+    # "[CLS] ... [SEP]" and one more mark: with 38 words there is no room for a text.
+    room = [second.reads(" stone" * count) for count in (36, 37, 500)]
+    show("a question with no room for a text is not cut", room == [True, False, False])
+    whole = " stone" * 30
+    different = second.score(whole + " Mars", long[0]) != second.score(whole + " Venus", long[0])
+    show("the end of a long question counts", different)
+
+
 def main():
     if not MODELS.is_dir():
         sys.exit("no model: python3 -m braaaain download <settings file>")
     check_engine()
+    check_second_look()
     with tempfile.TemporaryDirectory() as folder:
         base = Path(folder).resolve()
         make_notes(base / "notes")
@@ -150,7 +180,8 @@ def main():
         )
         found = finish(start(settings, LADDER))
         show("60 notes match by words and by meaning", len(found) == 5)
-        results[LADDER] = found
+        # The new note can be a result of each question.
+        results = {question: finish(start(settings, question)) for question in QUESTIONS}
         if sys.platform == "darwin":
             control = subprocess.Popen([sys.executable, "-c", CONTROL])
             time.sleep(0.5)
