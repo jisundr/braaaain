@@ -2,7 +2,17 @@
 
 Ask your own notes a question and get a cited answer, on your own machine.
 
-> **Status: planning.** Nothing here works yet. The first task is a set of test questions and scores for existing tools.
+> **Status: early.** You cannot ask your notes a question yet. The first task is a set of test questions and scores for existing tools.
+
+## Try it on the samples
+
+With Python 3.11 or newer (the one that ships with macOS is older), run this in a clone of this repo:
+
+```sh
+python3 -m braaaain samples/settings.toml
+```
+
+It scores plain keyword search on made-up notes and questions and prints a table. It needs no account, payment, install or model download. It also says why it refuses three of the questions: they are there to show that check.
 
 ## Why the name
 
@@ -23,7 +33,7 @@ Existing tools get scored first, on the same questions. A part is built here onl
 
 ## The tool and your notes are separate
 
-This is the plan; none of it works yet.
+This is the plan for Braaaain. So far there is only the scoring tool.
 
 - Braaaain will be only the tool. It will ship with no knowledge base.
 - A knowledge base is just a folder of files, for example an Obsidian vault. You will point Braaaain at one or more of these folders with a setting; no folder will be hard-coded.
