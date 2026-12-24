@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 QMD_INDEX = "braaaain"
-METHODS = ("keyword", "qmd", "agent")
+METHODS = ("keyword", "search-1", "qmd", "agent")
 
 
 @dataclass

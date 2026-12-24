@@ -53,6 +53,22 @@ def score_keyword(folders, notes, scored, test):
     return scores, None
 
 
+def score_search(search_settings, notes, scored, test):
+    """Score the search that a user runs. Return (Scores, None)."""
+    folders, index_folder, skip = search_settings
+    # The index is brought up to date once, so that is not in the time of a search.
+    with index.current(index_folder, folders, skip) as database:
+
+        def find(_, text):
+            results = keywords.search(database, text)
+            return [(str(Path(r["folder"], r["path"])), r["line"]) for r in results]
+
+        scores = score(find, notes, scored)
+    name_places(scores, folders)
+    passes.record(scores, test)
+    return scores, None
+
+
 def score_qmd(folders, notes, scored, test):
     """Return (Scores, "incomplete" or None when not installed; the qmd version)."""
     command = qmd.installed()
@@ -129,6 +145,10 @@ def main():
     chosen = settings.load(Path(sys.argv[1]))
     # A model without prices stops the run before any search.
     config = agent.config(chosen.agent) if "agent" in chosen.methods else None
+    # So does an index folder that is not safe.
+    search_settings = None
+    if "search-1" in chosen.methods:
+        search_settings = settings.load_search(Path(sys.argv[1]))
     notes = read_notes(chosen.notes)
     text = chosen.questions.read_text(encoding="utf-8")
     questions = [json.loads(line) for line in split(text) if line.strip()]
@@ -174,6 +194,7 @@ def main():
 
     runs = {
         "keyword": lambda: score_keyword(chosen.notes, lines_of, scored, test),
+        "search-1": lambda: score_search(search_settings, lines_of, scored, test),
         "qmd": lambda: score_qmd(chosen.notes, lines_of, scored, test),
         "agent": lambda: score_agent(
             config, chosen.notes, lines_of, scored, agent_test, saved

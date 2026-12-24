@@ -2,7 +2,7 @@
 
 Ask your own notes a question and get a cited answer, on your own machine.
 
-> **Status: early.** You cannot ask your notes a question yet. The first task is a set of test questions and scores for existing tools.
+> **Status: early.** You can search your notes for the sections that fit a question, by its words. No model writes an answer yet.
 
 ## Try it on the samples
 
@@ -14,6 +14,16 @@ python3 -m braaaain samples/settings.toml
 
 It scores plain keyword search on made-up notes and questions and prints a table. It needs no account, payment, install or model download. It also says why it refuses three of the questions: they are there to show that check.
 
+## Search the samples
+
+In the same clone, run:
+
+```sh
+python3 -m braaaain search samples/settings.toml "How often should I water the basil?"
+```
+
+It prints up to 5 sections, best first, each with its note, line, title, heading path, date and folder. Add `--json` for JSON. To search your own notes, give it your own settings file (see below). The search only reads your notes, and keeps its index in `.cache/braaaain` in your home folder.
+
 ## Score your own notes
 
 Copy `samples/settings.toml` to a folder outside this repo and outside your notes, and change it. Paths are relative to that file.
@@ -22,7 +32,11 @@ Copy `samples/settings.toml` to a folder outside this repo and outside your note
 notes = ["/path/to/your/notes"]      # one or more folders; the tool only reads them
 questions = "questions.jsonl"        # one question per line
 output = "results"                   # the score table and a details file go here
-methods = ["keyword", "qmd", "agent"]
+methods = ["keyword", "search-1", "qmd", "agent"]
+
+[search]                             # optional
+# folder = "/path/for/the/index"     # not in your notes or in a copy of this repo
+# skip = ["/path/to/your/notes/old"] # folders that the search leaves out
 
 [agent]
 model = "claude-sonnet-5-6"
@@ -33,6 +47,7 @@ cap_usd = 25                         # for this run
 ```
 
 - The questions have the same fields as `samples/questions.jsonl`. The tool refuses a question until `answer_checked` and `approved` are true.
+- **search-1** is the search of the `search` command, with the same `[search]` settings.
 - **qmd** needs [qmd](https://github.com/tobi/qmd). Its first use downloads about 2 GB of models. The tool keeps its own index, named `braaaain`.
 - **agent** costs money and sends text of your notes to Anthropic. It needs `pip install "anthropic>=2,<3"` and `ANTHROPIC_API_KEY`. It shows a cost estimate and waits for a yes. Another model also needs its prices in `[agent.prices]`: `input`, `cache_write`, `cache_read` and `output`, in dollars per million tokens.
 - A question that expects a title (a level 1 heading, `#`) counts only the text up to the next heading. A lower heading counts with its sub-sections.
@@ -59,7 +74,7 @@ Existing tools get scored first, on the same questions. A part is built here onl
 
 ## The tool and your notes are separate
 
-This is the plan for Braaaain. So far there is only the scoring tool.
+This is the plan for Braaaain. So far there are only the scoring tool and a search by words.
 
 - Braaaain will be only the tool. It will ship with no knowledge base.
 - A knowledge base is just a folder of files, for example an Obsidian vault. You will point Braaaain at one or more of these folders with a setting; no folder will be hard-coded.
