@@ -28,5 +28,6 @@ Made by the builder.
 - The question before a download is for all models that are needed. Now that is 1, so it shows 35 MB. Step 3 adds its model in `steps.py`.
 - A section has 1 row with all its vectors, with a checksum. The key is the hash of its title, heading path and text; the file belongs to 1 model.
 - The tool uses only the checked versions of ONNX Runtime and `tokenizers`: a newer ONNX Runtime can send usage events.
+- The data of an image inside a note (base64) is left out of the search by meaning: it is no text.
 - `requires-python` stays 3.11, so NumPy is `>=2,<3`: 2.5.5 needs Python 3.12.
 - New files that `DESIGN.md` does not name: `tests/real_model.py` (the checks by hand with the real model) and `tests/fixtures/stand_in.py`. Changed because of the new message: `tests/test_index.py`, `tests/test_search.py`, `tests/test_search_safety.py`. `tests/speed.py` also measures step 2, with words of this repo.
