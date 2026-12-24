@@ -73,6 +73,24 @@ cap_usd = 25                         # for this run
 - **Keep the output folder private.** The details file names your notes: for each question `id`, it has the path and line of every place a method returned. The tool will not write it in your notes folders or, for your own notes, in a copy of this repo. It cannot tell if another folder is public.
 - Compare two scores only when the fingerprints and the section rule under both tables are the same. Passes cannot be added to a run that was made under another section rule or has no saved places.
 
+## First result
+
+One check on real, private notes, on 2026-12-24. For each of 21 questions: is the right section in the best 5?
+
+| Method | As asked | With topic |
+| --- | --- | --- |
+| Braaaain (`search-3`), 1 run | 17 of 21 | 17 of 21 |
+| qmd 2.9.0, best of 3 runs | 12 of 21 | 11 of 21 |
+
+"With topic" adds the topic to a question that leaves it out, such as "how does it work?".
+
+What this does not show:
+
+- It is 1 person's notes and only 21 questions. Your notes can give another result.
+- The questions were not used to build the search. On another set of 21, which was used while building, both methods found fewer.
+- It counts the right section, not the right note. qmd found the right note a little more often.
+- It says nothing about answers: no model writes one yet.
+
 ## Why the name
 
 AI is a bit like a zombie. It walks and talks, but it knows nothing about you. Every new chat, it wakes up with an empty head and comes looking for one thing: *braaaain*.
