@@ -31,6 +31,16 @@ Recommended in the same question, so approved with the same words. It changes C3
 - The best 50 of steps 1 and 2 joined go in, and the best 5 of the new order come out.
 - S0 measured 20 and 40 sections. The time with 50 is in `STEP-3.md`.
 
+## CH5: sections that are mostly links are left out
+Approved by the owner on 2026-12-24, through the coordinator. The question was: "May a worker leave the link lists out of the search, up to $5?" The answer: "Yes, up to $5". The coordinator set the rule.
+- Count the words of a section's own text, without its title and heading path. Count them again without the links: `[[...]]`, `[...](...)` with its text, and bare http or https addresses. If over half of the words were in links, the section is not a result of `search-1`, `search-2` or `search-3`. Exactly half stays, and so does a section with no words.
+- The data of an embedded picture (base64) is taken out before both counts. Else one picture would count as a link of thousands of words. Decided by the coordinator during the build.
+- The rule goes by the text, never by the name of a heading. `keyword`, the section rule and the scoring do not change.
+- These sections are not in the index, so others fill the best 50 of each list. The index has a new version: the next search makes it again without a question, and keeps the vectors that are still right.
+- Known limit: a note that is only a list of links is no longer found, also not by its title.
+- Known limit: a link with an escaped bracket in its text, or with brackets inside brackets in its address, counts as text. So such a section can stay.
+- One review in a separate session gave 4 findings. Fixed with tests: a bare address in a table or before Chinese punctuation took the text after it, and `[[1]](address)` was only half taken out. Fixed: unclear words in the README. Accepted: the limit above.
+
 ## Small differences in step 2
 Made by the builder.
 - One text at a time goes through the model, not groups of 4. In a group, the other texts change the numbers of this small model a little (closeness 0.9993 instead of 1). Then an updated index would differ from a new one. It takes about 1.5 times as long.

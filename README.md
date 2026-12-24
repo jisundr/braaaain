@@ -22,7 +22,7 @@ In the same clone, run:
 python3 -m braaaain search samples/settings.toml "How often should I water the basil?"
 ```
 
-It prints up to 5 sections, best first, each with its note, line, title, heading path, date and folder. Add `--json` for JSON. To search your own notes, give it your own settings file (see below). The search only reads your notes. Very common words, such as "what" and "the", do not count, unless your question has no others. Its index has a copy of their text, and is in `.cache/braaaain` in your home folder.
+It prints up to 5 sections, best first, each with its note, line, title, heading path, date and folder. Add `--json` for JSON. To search your own notes, give it your own settings file (see below). The search only reads your notes. Very common words, such as "what" and "the", do not count, unless your question has no others. A section is left out when over half of its words are in links. The index has a copy of the text of your notes, and is in `.cache/braaaain` in your home folder.
 
 ### Search by meaning, and a second look
 
