@@ -38,6 +38,8 @@ Approved by the owner on 2026-12-24, through the coordinator. The question was: 
 - The rule goes by the text, never by the name of a heading. `keyword`, the section rule and the scoring do not change.
 - These sections are not in the index, so others fill the best 50 of each list. The index has a new version: the next search makes it again without a question, and keeps the vectors that are still right.
 - Known limit: a note that is only a list of links is no longer found, also not by its title.
+- Known limit: a link with an escaped bracket in its text, or with brackets inside brackets in its address, counts as text. So such a section can stay.
+- One review in a separate session gave 4 findings. Fixed with tests: a bare address in a table or before Chinese punctuation took the text after it, and `[[1]](address)` was only half taken out. Fixed: unclear words in the README. Accepted: the limit above.
 
 ## Small differences in step 2
 Made by the builder.

@@ -28,12 +28,13 @@ RESULT = (
 IMAGE = re.compile(
     r"data:[\w.+/-]+(?:;[\w.+=-]+)*;base64,[A-Za-z0-9+/=]+(?:\s+[A-Za-z0-9+/=]{60,})*"
 )
-# A link, with all that is in it: [[...]], [...](...) or a bare address. The text can
-# have an image in it, and the address can have a pair of brackets.
+# A link, with all that is in it: [...](...), [[...]] or a bare address. The text can
+# have an image in it, and the address can have a pair of brackets. A bare address
+# also ends at the side of a table cell and at Chinese or Japanese punctuation.
 LINK = re.compile(
-    r"\[\[[^\[\]\n]*\]\]"
-    r"|\[(?:[^\[\]]|\[[^\[\]]*\])*\]\((?:[^()\n]|\([^()\n]*\))*\)"
-    r"|https?://[^\s<>]+"
+    r"\[(?:[^\[\]]|\[[^\[\]]*\])*\]\((?:[^()\n]|\([^()\n]*\))*\)"
+    r"|\[\[[^\[\]\n]*\]\]"
+    r"|https?://[^\s<>|。，、；：！？）】」』]+"
 )
 
 
