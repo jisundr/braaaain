@@ -24,3 +24,6 @@ Stages append here.
 - 2026-12-24 [design] `tests/test_readme.py` expects one README command line with `samples/`. A second command needs a change in that test.
 - 2026-12-24 [design] The first run with newly installed packages takes about 4 times longer than later runs (1.8 s, not 0.45). Report it apart from the others.
 - 2026-12-24 [design] An SQLite table `WITHOUT ROWID` doubles the file when each row holds a 1.5 KB vector. Use a normal table.
+- 2026-12-24 [review] Ban a safety check on another path than the one that is written, with a test for `notes/new/../../index`: making that path made a folder in the notes.
+- 2026-12-24 [review] Ban a second reader of the settings with fewer checks than the first, with a test per check: `search` took a notes folder given twice, scoring did not.
+- 2026-12-24 [review] Kairyn reviews only after the last task. When a build stops at an `(approval)` task to deliver a step, plan a review by hand for that step.
