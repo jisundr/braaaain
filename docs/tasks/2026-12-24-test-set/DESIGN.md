@@ -50,4 +50,4 @@ Option A. One command reads the settings, checks the questions, asks each method
 | AC17 samples | T3 | Manual: read `samples/` and confirm it is made up; `test_questions` checks each case is there |
 | AC18 fresh clone | T8 | `test_readme`: clones to a temporary folder, runs the README command |
 
-Approval: pending
+Approval: Jayson De los Reyes, 2026-12-24T02:44:29Z, "Approve the design"

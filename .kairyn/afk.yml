@@ -11,13 +11,16 @@ limits:
 # Gates run in this order; security stays last. The exit code decides. An empty command is
 # "not set": never a pass. The testing gate needs a command before an AFK run can start; so does
 # security when REQUIREMENTS.md names a security need.
+# Before the first slice there is no braaaain/ folder and no test, so the unittest parts wait for it.
+# testing: every test. security: no home folder path, email address or Claude API key in a tracked file,
+# then the tests for the Security needs in REQUIREMENTS.md.
 gates:
-  testing:
+  testing: 'if test -d braaaain; then python3 -m unittest discover -s tests; fi'
   contract:
   accessibility:
   performance:
   observability:
-  security:
+  security: 'git grep -nIE "[/](Users|home)/[A-Za-z0-9]|sk-ant-[A-Za-z0-9]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+[.][A-Za-z]{2,}"; test $? -eq 1 && if test -d braaaain; then python3 -m unittest tests.test_safety tests.test_agent tests.test_score; fi'
 
 # The evals review gate, built in, after design, commits and sessions. `command` runs when a changed
 # file matches a glob in `paths` (no paths: any change), with KAIRYN_BASE set to the base commit.

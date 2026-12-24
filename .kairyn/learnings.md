@@ -8,3 +8,4 @@ Stages append here.
 - 2026-12-24 [design] `qmd --index <name>` gives a separate config and index file and shares the models. `XDG_CACHE_HOME` also moves the models, so it forces a new 2 GB download.
 - 2026-12-24 [design] The tool runner in the Anthropic Python SDK is beta and keeps the conversation in a message thread by default. Write the loop by hand when each call needs a cost check.
 - 2026-12-24 [design] `/kairyn:build` needs a `testing` and a `security` command in `.kairyn/afk.yml` first. Both must exit 0 on `main` before any test exists.
+- 2026-12-24 [design] The security gate reads tracked files only, not old commits. Give sample files no home folder path or email address, not even a made-up one: the gate fails on both.

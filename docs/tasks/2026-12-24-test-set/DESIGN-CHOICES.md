@@ -56,8 +56,8 @@ Say it like this: "I pay for a pass once, and I only add to it when the test is 
 - qmd: it runs only when the settings choose it, because its first use downloads the models. Before the searches, the tool runs `qmd update` and `qmd embed` on its own index. That time is not in "time per search".
 
 ## Before the build
-1. The owner approves `DESIGN.md`. The pull request merges, because the build starts from `main`.
-2. `.kairyn/afk.yml` gets a `testing` and a `security` command. Both are empty now, and the build does not start without them.
+1. Done: the owner approved `DESIGN.md`, and `.kairyn/afk.yml` has a `testing` and a `security` command.
+2. The pull request merges after a yes from the owner, because the build starts from `main`.
 
 ## Before the real run
 1. The owner installs qmd (about 2 GB of models). AC9 needs it too, before the build's pull request merges.
