@@ -17,3 +17,10 @@ Stages append here.
 - 2026-12-24 [review] Ban a file that DESIGN.md does not name, with the `design` gate; name `.gitignore` in the design when a command writes in the repo (F8).
 - 2026-12-24 [review] Ban a model-made regex with no time limit, with a test, because one pattern can hang the run (F9).
 - 2026-12-24 [review] Ban retry waits inside a timed search, with a test, because one busy reply changes the time per search (F10).
+- 2026-12-24 [requirements] "Time per search" in the score table leaves out program start and model loading. A speed limit for a command needs its own check.
+- 2026-12-24 [requirements] A method that quietly falls back to another one gives a false score. In the scoring tool, a missing part shows "not run".
+- 2026-12-24 [design] ONNX Runtime sends usage events from Macs by default since 1.29. Read the privacy page of a library before you use it in a tool that promises "nothing leaves the machine".
+- 2026-12-24 [design] `/kairyn:build` stops only at a slice marked `(approval)`. Mark the first slice after a point where a person has to run a private score.
+- 2026-12-24 [design] `tests/test_readme.py` expects one README command line with `samples/`. A second command needs a change in that test.
+- 2026-12-24 [design] The first run with newly installed packages takes about 4 times longer than later runs (1.8 s, not 0.45). Report it apart from the others.
+- 2026-12-24 [design] An SQLite table `WITHOUT ROWID` doubles the file when each row holds a 1.5 KB vector. Use a normal table.
