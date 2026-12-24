@@ -35,3 +35,7 @@ This is the plan; none of it works yet.
 ## Privacy
 
 This repo is public. It holds no personal notes, search index or real test questions. Any sample notes and questions here are made up.
+
+## Licence
+
+[MIT](LICENSE)

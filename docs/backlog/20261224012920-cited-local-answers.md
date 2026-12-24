@@ -1,6 +1,6 @@
 ---
 title: "Cited local answers"
-status: inbox
+status: triaged
 requester: "owner"
 date: 2026-12-24
 effort: medium
@@ -17,3 +17,4 @@ review_by:
 # Log
 
 2026-12-24T01:29:20Z [capture] Captured for owner. Status inbox. Effort medium, impact medium proposed by the AI.
+2026-12-24T01:34:31Z [triage] Kept: Owner kept all four on 2026-12-24; test-set is first. Status triaged. Effort medium, impact medium confirmed by Jayson De los Reyes. Decided by Jayson De los Reyes.
