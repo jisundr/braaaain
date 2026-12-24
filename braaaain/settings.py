@@ -81,7 +81,8 @@ def load(path):
     values = tomllib.loads(path.read_text(encoding="utf-8"))
     base = path.parent
     settings = Settings(
-        notes=[base / folder for folder in values["notes"]],
+        # Real paths: 2 spellings of a folder must not look like 2 folders.
+        notes=[(base / folder).resolve() for folder in values["notes"]],
         questions=base / values["questions"],
         output=base / values["output"],
         methods=values.get("methods", ["keyword"]),

@@ -290,4 +290,4 @@ class Agent:
                 raise ValueError("a place needs a text path and a whole line number")
         except (IndexError, KeyError, TypeError, ValueError) as error:
             raise Failed(f"the answer is not in the asked format: {error}") from error
-        return [(self.note_of.get(path), line) for path, line in places[:5]]
+        return [(self.note_of.get(path), line) for path, line in places]

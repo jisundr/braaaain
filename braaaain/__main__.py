@@ -1,6 +1,7 @@
 """`python3 -m braaaain <settings file>`: score the questions and print a table."""
 
 import json
+import signal
 import sys
 import traceback
 from collections import Counter
@@ -11,6 +12,21 @@ from braaaain.methods import agent, keyword, qmd
 from braaaain.questions import check
 from braaaain.score import score
 from braaaain.sections import split
+
+
+class CtrlC:
+    """The first Ctrl-C stops the searches. A later one must not stop the save."""
+
+    pressed = False
+
+    def __call__(self, *_):
+        ignore_ctrl_c()
+        self.pressed = True
+        raise KeyboardInterrupt("interrupted")
+
+
+def ignore_ctrl_c():
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 def read_notes(folders):
@@ -37,7 +53,7 @@ def score_qmd(folders, notes, scored):
         version = qmd.version(command)
         qmd.index(command, folders)
         return score(qmd.searcher(command), notes, scored), version
-    except qmd.QmdError as error:
+    except (qmd.QmdError, KeyboardInterrupt) as error:
         print(f"qmd incomplete: {error}", file=sys.stderr)
         return report.INCOMPLETE, version
 
@@ -57,11 +73,18 @@ def score_agent(config, folders, notes, scored, test, saved):
     method = agent.Agent(anthropic, config, folders, notes)
     try:
         scores = passes.run(
-            method.search, notes, scored, config.passes, lambda: method.waited, Exception
+            method.search,
+            notes,
+            scored,
+            config.passes,
+            lambda: method.waited,
+            (Exception, KeyboardInterrupt),
         )
+        # The agent is the last method: only the save is left.
+        ignore_ctrl_c()
     # Any error: a crash here must not lose the scores and passes that are paid for.
-    except Exception as error:
-        if not isinstance(error, agent.Incomplete):
+    except (Exception, KeyboardInterrupt) as error:
+        if not isinstance(error, (agent.Incomplete, KeyboardInterrupt)):
             traceback.print_exc()
         print(f"grep agent incomplete at ${method.cost:.2f}: {error}", file=sys.stderr)
         scores = error.finished
@@ -112,21 +135,36 @@ def main():
             file = Path(sys.argv[1]).parent / str(chosen.agent["add_to"])
             saved = passes.load(file, test)
 
-    results = {}
-    if "keyword" in chosen.methods:
-        results["keyword"] = score(keyword.search, lines_of, scored)
-    qmd_version = "not run"
-    if "qmd" in chosen.methods:
-        results["qmd"], qmd_version = score_qmd(chosen.notes, lines_of, scored)
-    agent_model = "not run"
-    if config:
-        results["agent"], agent_model = score_agent(
-            config, chosen.notes, lines_of, scored, test, saved
-        )
+    runs = {
+        "keyword": lambda: (score(keyword.search, lines_of, scored), None),
+        "qmd": lambda: score_qmd(chosen.notes, lines_of, scored),
+        "agent": lambda: score_agent(config, chosen.notes, lines_of, scored, test, saved),
+    }
+    results, versions = {}, {}
+    ctrl_c = CtrlC()
+    signal.signal(signal.SIGINT, ctrl_c)
+    for method in runs:
+        if method in chosen.methods and not ctrl_c.pressed:
+            try:
+                results[method], versions[method] = runs[method]()
+            except KeyboardInterrupt:
+                results[method] = report.INCOMPLETE
+    ignore_ctrl_c()
+    qmd_version = versions.get("qmd", "not run")
+    agent_model = versions.get("agent", "not run")
     counts = (len(scored), refused, no_answer)
     text = report.table(results, counts, questions, notes, qmd_version, agent_model)
-    report.save(chosen.output, text, results)
-    print(text, end="")
+    print(text, end="", flush=True)
+    failed = 0
+    try:
+        report.save(chosen.output, text, results)
+    except OSError as error:
+        print(f"could not save the scores: {error}", file=sys.stderr)
+        failed = 1
+    if ctrl_c.pressed:
+        print("interrupted: the scores are incomplete", file=sys.stderr)
+        failed = 130  # The usual exit code after Ctrl-C.
+    sys.exit(failed)
 
 
 if __name__ == "__main__":
